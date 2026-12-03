@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block heading %}Histórico de ambientes{% endblock %}
+{% block content %}
+<form class="card row" method="get" style="margin-bottom:16px"><input name="q" value="{{ q }}" placeholder="Código, setor ou quarto" autofocus><button class="btn pri" style="flex:0"><i class="bi bi-search"></i>Buscar</button></form>
+{% if q %}<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Código</th><th>Setor</th><th>Status</th><th></th></tr></thead><tbody>
+{% for e in rows %}<tr><td><strong>{{ e.code }}</strong></td><td>{{ e.sector }}</td><td>{% if e.is_bed %}<span class="b {{ e.bed_status }}">{{ L.bed[e.bed_status] }}</span>{% else %}área{% endif %}</td>
+<td><a class="btn sm" href="{{ url_for('dashboard.environment', eid=e.id) }}"><i class="bi bi-clock-history"></i>Histórico</a></td></tr>
+{% else %}<tr><td colspan="4" class="empty">Nenhum ambiente encontrado.</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% endblock %}

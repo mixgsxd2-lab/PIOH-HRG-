@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block heading %}Inspeção de ambiente{% endblock %}{% block sub %}Selecione por busca ou leia o QR Code do leito{% endblock %}
+{% block content %}
+<div class="grid g2">
+<div class="card"><div class="card-h"><h2><i class="bi bi-search"></i> Buscar ambiente</h2></div>
+  <div class="f"><input id="q" placeholder="Código, setor, quarto…" autocomplete="off" autofocus></div></div>
+<div class="card"><div class="card-h"><h2><i class="bi bi-qr-code-scan"></i> QR Code</h2><button class="btn pri" id="scan"><i class="bi bi-camera"></i>Ler QR</button></div>
+  <video id="qr-video" playsinline muted></video><small class="mut">Aponte a câmera para a etiqueta do ambiente.</small></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const go = id => location.href = '{{ url_for("operator.inspect", eid=0) }}'.replace(/0$/, id);
+  PIOH.envPicker(PIOH.$('#q'), e => go(e.id));
+  PIOH.$('#scan').onclick = async () => {
+    try { await PIOH.scanQR(PIOH.$('#qr-video'), async txt => {
+      try { const e = await PIOH.api('/api/ambientes/qr/' + encodeURIComponent(txt)); go(e.id); } catch (err) { PIOH.toast(err.message, 1); } }); }
+    catch (e) { PIOH.toast('Câmera indisponível: ' + e.message, 1); }
+  };
+});
+</script>{% endblock %}

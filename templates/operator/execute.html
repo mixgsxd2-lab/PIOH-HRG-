@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}#{{ r.id }} · {{ r.service }}{% endblock %}
+{% block sub %}{{ r.module }} · {{ r.env_code }} · {{ r.sector }}{% endblock %}
+{% block actions %}<span class="b {{ r.priority }}">{{ L.priority[r.priority] }}</span><span class="b {{ r.status }}">{{ L.status[r.status] }}</span>
+<span class="timer" data-deadline="{{ r.deadline_ts }}" {% if r.executed_at %}data-stop="{{ r.executed_at.timestamp()|int }}"{% endif %}></span>{% endblock %}
+{% block content %}
+{% set req = r.required_fields %}{% set laundry = r.module_slug == 'lavanderia' or 'items' in req %}
+{% set editable = r.status == 'em_atendimento' and r.assigned_to == g.user.id %}
+<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+<form method="post" class="card" id="ef">{{ csrf() }}
+  {% if r.notes %}<div class="flash" style="border-color:var(--line);margin-bottom:14px"><strong>Observações da central:</strong> {{ r.notes }}</div>{% endif %}
+  {% if laundry %}
+  <div class="card-h"><h2><i class="bi bi-basket"></i> Itens entregues</h2>{% if editable %}<button type="button" class="btn sm" id="addrow"><i class="bi bi-plus"></i>Item</button>{% endif %}</div>
+  <div class="tbl-wrap"><table class="items-tbl"><thead><tr><th>Item</th><th>Tamanho</th><th>Solicitado</th><th>Entregue *</th><th>Justificativa (se zero)</th></tr></thead><tbody id="rows">
+  {% set base = items if items else [] %}
+  {% for it in base %}<tr>
+    <td><select name="item">{% for n in r.service_items %}<option {{ 'selected' if n == it.item }}>{{ n }}</option>{% endfor %}{% if it.item not in r.service_items %}<option selected>{{ it.item }}</option>{% endif %}</select></td>
+    <td><select name="size"><option value="">—</option>{% for s in r.service_sizes %}<option {{ 'selected' if s == it.size }}>{{ s }}</option>{% endfor %}</select></td>
+    <td><input name="qty_requested" type="number" min="0" value="{{ it.qty_requested if it.qty_requested is not none else '' }}" style="width:80px"></td>
+    <td><input name="qty_delivered" type="number" min="0" required value="{{ it.qty_delivered if it.qty_delivered is not none else '' }}" style="width:90px"></td>
+    <td><input name="zero_just" value="{{ it.zero_justification or '' }}" placeholder="obrigatória se 0"></td></tr>{% endfor %}
+  </tbody></table></div>
+  <template id="rowtpl"><tr><td><select name="item">{% for n in r.service_items %}<option>{{ n }}</option>{% endfor %}</select></td>
+    <td><select name="size"><option value="">—</option>{% for s in r.service_sizes %}<option>{{ s }}</option>{% endfor %}</select></td>
+    <td><input name="qty_requested" type="number" min="0" style="width:80px"></td><td><input name="qty_delivered" type="number" min="0" required style="width:90px"></td>
+    <td><input name="zero_just" placeholder="obrigatória se 0"></td></tr></template>
+  {% endif %}
+  <div class="row" style="margin-top:12px">
+    {% if laundry or 'weight' in req %}<div class="f"><label>Peso (kg){{ ' *' if 'weight' in req }}</label><input name="weight" inputmode="decimal" {{ 'required' if 'weight' in req }} value="{{ r.weight_kg or '' }}"></div>{% endif %}
+    {% if laundry or 'temperature' in req %}<div class="f"><label>Temperatura (°C){{ ' *' if 'temperature' in req }}</label><input name="temperature" inputmode="decimal" {{ 'required' if 'temperature' in req }} value="{{ r.temperature_c or '' }}"></div>{% endif %}
+  </div>
+  <div class="f"><label>Observações da execução</label><textarea name="notes">{{ (form.notes if form else r.execution_notes) or '' }}</textarea></div>
+  {% if editable %}<button class="btn ok"><i class="bi bi-check2-circle"></i>Finalizar execução</button>
+  <small class="mut" style="margin-left:8px">O encerramento é confirmado pela central.</small>{% endif %}
+</form>
+<div class="card"><div class="card-h"><h2><i class="bi bi-camera"></i> Fotos</h2></div>
+  {% for kind, lbl in (('antes','Antes'),('depois','Depois')) %}
+  <div class="f"><label>{{ lbl }}{{ ' *' if ('photo_before' in req and kind == 'antes') or ('photo_after' in req and kind == 'depois') }}</label>
+  <div class="thumbs" id="th-{{ kind }}">{% for p in photos if p.kind == kind %}<a href="{{ url_for('api.media', path=p.path) }}" target="_blank"><img src="{{ url_for('api.media', path=p.path) }}" loading="lazy" alt=""></a>{% endfor %}</div>
+  {% if editable %}<label class="btn sm" style="margin-top:6px;display:inline-flex"><i class="bi bi-camera"></i>Adicionar<input type="file" accept="image/*" capture="environment" data-kind="{{ kind }}" hidden></label>{% endif %}</div>
+  {% endfor %}
+  <ul class="timeline" style="margin-top:14px">
+    <li>Aberta {{ r.created_at|dt }} por {{ r.creator }}</li>
+    {% if r.accepted_at %}<li>Aceita {{ r.accepted_at|dt }} ({{ r.created_at|mins(r.accepted_at) }}){% if r.accept_justification %}<br><small>Justificativa: {{ r.accept_justification }}</small>{% endif %}</li>{% endif %}
+    {% if r.executed_at %}<li>Executada {{ r.executed_at|dt }}</li>{% endif %}
+  </ul>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const add = PIOH.$('#addrow'), body = PIOH.$('#rows'), tpl = PIOH.$('#rowtpl');
+  if (add) add.onclick = () => body.appendChild(tpl.content.cloneNode(true));
+  if (body && !body.children.length && tpl) body.appendChild(tpl.content.cloneNode(true));
+  PIOH.$$('input[type=file][data-kind]').forEach(inp => inp.addEventListener('change', async () => {
+    for (const f of inp.files) {
+      try { const r = await PIOH.upload('{{ url_for("api.request_photo", rid=r.id) }}', f, {kind: inp.dataset.kind});
+        const a = document.createElement('a'); a.href = '/api/media/' + r.path; a.target = '_blank'; a.innerHTML = `<img src="/api/media/${r.path}" alt="">`;
+        PIOH.$('#th-' + inp.dataset.kind).appendChild(a); PIOH.toast('Foto enviada.');
+      } catch (e) { PIOH.toast(e.message, 1); }
+    }
+    inp.value = '';
+  }));
+  const ef = PIOH.$('#ef');
+  ef && ef.addEventListener('submit', e => {
+    for (const tr of PIOH.$$('#rows tr')) {
+      const q = tr.querySelector('[name=qty_delivered]').value, j = tr.querySelector('[name=zero_just]').value.trim();
+      if (q === '0' && j.length < 10) { e.preventDefault(); PIOH.toast('Quantidade zero exige justificativa (mín. 10 caracteres).', 1); return; }
+    }
+  });
+});
+</script>{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}{% block heading %}Command Center{% endblock %}{% block sub %}Central operacional em tempo real · criar, distribuir, acompanhar e validar{% endblock %}
+{% block actions %}<select id="fmod" style="width:auto"><option value="">Todos os módulos</option>{% for m in modules %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select>
+<button class="btn" id="snd" title="Alertas sonoros"><i class="bi bi-volume-up"></i></button>{% endblock %}
+{% block content %}
+<div class="grid g6" id="kpis" style="margin-bottom:16px"></div>
+<div class="grid" style="grid-template-columns:minmax(300px,360px) minmax(0,1fr);align-items:start">
+<form class="card" id="nf">
+  <div class="card-h"><h2><i class="bi bi-plus-circle"></i> Nova solicitação</h2></div>
+  <div class="f"><label>Ambiente *</label><input id="env_q" placeholder="Código, setor, quarto…" autocomplete="off"><small id="env_s" class="mut"></small></div>
+  <div class="f"><label>Serviço *</label><select id="svc" required><option value="">Selecione…</option>
+  {% for s in services %}<option value="{{ s.id }}" data-mod="{{ s.module_id }}" data-prio="{{ s.default_priority }}" data-items='{{ s['items']|tojson }}' data-sizes='{{ s.sizes|tojson }}'>{{ s.module }} › {{ s.name }}</option>{% endfor %}</select></div>
+  <div class="row"><div class="f"><label>Prioridade</label><select id="prio">{% for k, l in L.priority.items() %}<option value="{{ k }}">{{ l }} ({{ {'normal':30,'urgente':20,'imediato':10,'critico':5}[k] }} min)</option>{% endfor %}</select></div></div>
+  <div class="f"><label>Responsável</label><select id="assg"><option value="">Fila aberta do módulo</option></select></div>
+  <div id="itemsbox" style="display:none" class="f"><label>Itens solicitados</label>
+    <table class="items-tbl"><tbody id="irows"></tbody></table><button type="button" class="btn sm" id="iadd"><i class="bi bi-plus"></i>Item</button></div>
+  <div class="f"><label>Observações</label><textarea id="notes" placeholder="Sem dados de pacientes"></textarea></div>
+  <button class="btn pri block"><i class="bi bi-send"></i>Criar solicitação</button>
+</form>
+<div><div class="board" id="board"></div>
+<div class="card closed" style="margin-top:14px"><div class="col-h"><i class="bi bi-archive"></i>Finalizadas nas últimas 8h<span class="n" id="nclosed"></span></div><div id="closed" class="grid g3"></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const PEOPLE = {{ people|tojson }};
+document.addEventListener('DOMContentLoaded', () => {
+  const {$, $$, esc, api, toast} = PIOH; let envId = null, sound = localStorage.pioh_snd !== '0', known = null, lateSeen = new Set();
+  const sndBtn = $('#snd'); const setSnd = () => sndBtn.innerHTML = `<i class="bi bi-volume-${sound ? 'up' : 'mute'}"></i>`; setSnd();
+  sndBtn.onclick = () => { sound = !sound; localStorage.pioh_snd = sound ? '1' : '0'; setSnd(); };
+  PIOH.envPicker($('#env_q'), e => { envId = e.id; $('#env_s').textContent = e.sector + (e.is_bed ? ' · leito ' + e.bed_status.replace('_', ' ') : ''); });
+  $('#env_q').addEventListener('input', () => envId = null);
+  const svc = $('#svc');
+  const fillItems = () => { const o = svc.selectedOptions[0]; const items = o && o.dataset.items ? JSON.parse(o.dataset.items) : [], sizes = o && o.dataset.sizes ? JSON.parse(o.dataset.sizes) : [];
+    $('#itemsbox').style.display = items.length ? '' : 'none'; $('#irows').innerHTML = '';
+    svc._row = () => `<tr><td><select class="ii">${items.map(i => `<option>${esc(i)}</option>`).join('')}</select></td>
+      <td>${sizes.length ? `<select class="is"><option value="">—</option>${sizes.map(s => `<option>${esc(s)}</option>`).join('')}</select>` : ''}</td>
+      <td><input class="iq" type="number" min="0" placeholder="Qtd" style="width:70px"></td><td><button type="button" class="btn sm" onclick="this.closest('tr').remove()">×</button></td></tr>`;
+    if (items.length) $('#irows').insertAdjacentHTML('beforeend', svc._row()); };
+  $('#iadd').onclick = () => $('#irows').insertAdjacentHTML('beforeend', svc._row());
+  svc.onchange = () => { const o = svc.selectedOptions[0]; if (!o || !o.value) return; $('#prio').value = o.dataset.prio;
+    const mod = +o.dataset.mod; $('#assg').innerHTML = '<option value="">Fila aberta do módulo</option>' +
+      PEOPLE.filter(p => p.role === 'admin' || p.modules.includes(mod)).map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.matricula)})</option>`).join('');
+    fillItems(); };
+  $('#nf').onsubmit = async e => { e.preventDefault();
+    if (!envId) return toast('Selecione o ambiente na lista.', 1); if (!svc.value) return toast('Selecione o serviço.', 1);
+    const items = $$('#irows tr').map(tr => ({item: tr.querySelector('.ii').value, size: tr.querySelector('.is')?.value || '', qty_requested: tr.querySelector('.iq').value})).filter(i => i.qty_requested !== '');
+    try { const r = await api('{{ url_for("command.create") }}', {method: 'POST', json: {environment_id: envId, service_id: +svc.value, priority: $('#prio').value,
+            assigned_to: $('#assg').value ? +$('#assg').value : null, notes: $('#notes').value, items}});
+      toast('Solicitação #' + r.id + ' criada.'); $('#notes').value = ''; $('#env_q').value = ''; envId = null; $('#env_s').textContent = ''; load();
+    } catch (err) { toast(err.message, 1); } };
+
+  const COLS = [['pendente', 'Pendentes', 'bi-inbox'], ['em_atendimento', 'Em atendimento', 'bi-play-circle'], ['aguardando_confirmacao', 'Aguardando confirmação', 'bi-hourglass-split']];
+  const LBL = {{ L.priority|tojson }}, SLBL = {{ L.status|tojson }};
+  const hm = t => t ? new Date(t * 1000).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) : '';
+  const card = r => {
+    const open = ['pendente', 'em_atendimento', 'aguardando_confirmacao'].includes(r.status);
+    const mod = r.module_id, people = PEOPLE.filter(p => p.role === 'admin' || p.modules.includes(mod));
+    let act = '';
+    if (r.status === 'pendente') act += `<select class="as" data-id="${r.id}" style="width:auto;padding:4px 8px;font-size:12px"><option value="">Fila aberta</option>${people.map(p => `<option value="${p.id}" ${p.id === r.assigned_to ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+    if (r.status === 'aguardando_confirmacao') act += r.module_slug === 'lavanderia'
+      ? `<a class="btn sm pri" href="/command/solicitacoes/${r.id}"><i class="bi bi-search"></i>Revisar e conferir</a>`
+      : `<button class="btn sm ok" data-a="confirmar" data-id="${r.id}"><i class="bi bi-check2-all"></i>Encerrar</button><a class="btn sm" href="/command/solicitacoes/${r.id}">Detalhes</a>`;
+    else if (open) act += `<a class="btn sm" href="/command/solicitacoes/${r.id}"><i class="bi bi-eye"></i></a>`;
+    if (open) act += `<button class="btn sm warn" data-a="cancelar" data-id="${r.id}" title="Cancelar"><i class="bi bi-x-circle"></i></button><button class="btn sm danger" data-a="bloquear" data-id="${r.id}" title="Bloquear"><i class="bi bi-slash-circle"></i></button>`;
+    return `<div class="req" style="--c:${esc(r.color)}"><div class="req-top"><i class="bi ${esc(r.icon)}" style="color:${esc(r.color)}"></i>
+      <strong>#${r.id} · ${esc(r.service)}</strong><span class="b ${r.priority}">${LBL[r.priority]}</span></div>
+      <div class="req-meta"><span><i class="bi bi-geo-alt"></i> ${esc(r.env_code)}</span><span>${esc(r.module)}</span>
+      <span><i class="bi bi-person"></i> ${esc(r.assignee || 'fila aberta')}</span>
+      ${open ? `<span class="timer" data-deadline="${r.deadline_ts}" ${r.executed_at ? `data-stop="${r.executed_at}"` : ''}></span>` : `<span class="b ${r.status}">${SLBL[r.status]}</span>`}
+      <span>abertura ${hm(r.created_ts)}${r.accepted_at ? ' · aceite ' + hm(r.accepted_at) : ''}${r.executed_at ? ' · exec. ' + hm(r.executed_at) : ''}</span></div>
+      ${r.notes ? `<div class="mut" style="font-size:12px;margin-bottom:6px">${esc(r.notes)}</div>` : ''}
+      ${r.accept_justification ? `<div style="font-size:12px;margin-bottom:6px"><span class="b pendente">aceite tardio</span> ${esc(r.accept_justification)}</div>` : ''}
+      ${r.close_reason ? `<div style="font-size:12px">${esc(r.close_reason)}</div>` : ''}
+      ${open ? `<div class="req-act">${act}</div>` : ''}</div>`;
+  };
+  const kpi = (l, v, cls, ic) => `<div class="card kpi ${cls}"><i class="bi ${ic} bg"></i><div class="l">${l}</div><div class="v">${v}</div></div>`;
+  async function load() {
+    let rows; try { rows = await api('{{ url_for("command.board") }}?module=' + $('#fmod').value); } catch (e) { return toast(e.message, 1); }
+    const now = Date.now() / 1000, open = rows.filter(r => COLS.some(c => c[0] === r.status));
+    const late = open.filter(r => r.status !== 'aguardando_confirmacao' && now > r.deadline_ts);
+    $('#kpis').innerHTML = kpi('Pendentes', rows.filter(r => r.status === 'pendente').length, 'amber', 'bi-inbox') + kpi('Em atendimento', rows.filter(r => r.status === 'em_atendimento').length, 'blue', 'bi-play-circle')
+      + kpi('Aguard. confirmação', rows.filter(r => r.status === 'aguardando_confirmacao').length, '', 'bi-hourglass-split') + kpi('SLA vencido', late.length, 'red', 'bi-alarm')
+      + kpi('Críticas abertas', open.filter(r => r.priority === 'critico').length, 'red', 'bi-exclamation-octagon') + kpi('Encerradas (8h)', rows.filter(r => r.status === 'encerrada').length, 'green', 'bi-check2-all');
+    $('#board').innerHTML = COLS.map(([st, t, ic]) => { const l = rows.filter(r => r.status === st);
+      return `<section class="card"><div class="col-h"><i class="bi ${ic}"></i>${t}<span class="n">${l.length}</span></div>${l.map(card).join('') || '<div class="empty">Vazio</div>'}</section>`; }).join('');
+    const closed = rows.filter(r => !COLS.some(c => c[0] === r.status)); $('#nclosed').textContent = closed.length;
+    $('#closed').innerHTML = closed.map(card).join('') || '<div class="empty">Nenhuma</div>';
+    const ids = new Set(rows.filter(r => r.status === 'pendente').map(r => r.id));
+    if (known && [...ids].some(i => !known.has(i)) && sound) PIOH.beep(2);
+    if (late.some(r => !lateSeen.has(r.id)) && sound) PIOH.beep(4, 520); late.forEach(r => lateSeen.add(r.id));
+    known = ids; PIOH.tick();
+  }
+  $('#board').addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a; let reason = null;
+    if (a !== 'confirmar') { reason = await PIOH.ask(a === 'cancelar' ? 'Cancelar solicitação #' + b.dataset.id : 'Bloquear solicitação #' + b.dataset.id, {min: 10, danger: true}); if (reason === null) return; }
+    try { await api(`/command/solicitacoes/${b.dataset.id}/${a}`, {method: 'POST', json: {reason}}); toast('Atualizado.'); load(); } catch (err) { toast(err.message, 1); } });
+  $('#board').addEventListener('change', async e => { const s = e.target.closest('.as'); if (!s) return;
+    try { await api(`/command/solicitacoes/${s.dataset.id}/atribuir`, {method: 'POST', json: {assigned_to: s.value || null}}); toast('Atribuição atualizada.'); load(); } catch (err) { toast(err.message, 1); load(); } });
+  $('#fmod').onchange = load;
+  load(); PIOH.startLive(); PIOH.onEvent(load); setInterval(load, 60000);
+});
+</script>{% endblock %}

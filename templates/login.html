@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Acesso{% endblock %}
+{% block content %}
+<div class="login"><div class="card">
+  <div class="logo"><img src="{{ url_for('static', filename='img/logo.svg') }}" width="48" height="48" alt="">
+    <div><h1>PIOH-HRG</h1><small>HRG · Plataforma Integrada de Operações Hospitalares</small></div></div>
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}<div class="flash {{ c }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endwith %}
+  <form method="post" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="f"><label>Matrícula</label><input name="matricula" inputmode="numeric" required autofocus value="{{ request.form.matricula }}"></div>
+    <div class="f"><label>Credencial</label><input name="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn pri block"><i class="bi bi-shield-lock"></i>Entrar</button>
+  </form>
+  <p class="mut" style="font-size:11.5px;margin:16px 0 0">Acesso restrito a colaboradores do Hospital Rio Grande. Ações são registradas para auditoria (LGPD).</p>
+</div></div>
+{% endblock %}

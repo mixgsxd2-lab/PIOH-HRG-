@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block heading %}{{ env.code }}{% endblock %}
+{% block sub %}{{ env.floor }} · {{ env.sector }}{% if env.room %} · Quarto {{ env.room }}{% endif %}{% if env.bed %} · Leito {{ env.bed }}{% endif %}{% endblock %}
+{% block actions %}{% if env.is_bed %}<span class="b {{ env.bed_status }}">{{ L.bed[env.bed_status] }}</span>{% endif %}<a class="btn ok" href="{{ url_for('operator.inspect', eid=env.id) }}"><i class="bi bi-clipboard2-check"></i>Inspecionar</a>{% endblock %}
+{% block content %}
+{% set ncmap = {} %}{% for n in h.ncs %}{% set _ = ncmap.setdefault(n.inspection_id, []).append(n) %}{% endfor %}
+<div class="grid g2">
+<div class="card"><div class="card-h"><h2><i class="bi bi-repeat"></i> Não conformidades recorrentes</h2></div>
+{% for r in h.recurring %}<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>{{ r.label }}</span><span class="b NC" style="flex:0">{{ r.n }}×</span></div>
+{% else %}<div class="empty">Nenhuma recorrência.</div>{% endfor %}</div>
+<div class="card"><div class="card-h"><h2><i class="bi bi-tools"></i> Pendências</h2></div>
+{% for p in h.pendencies %}<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="b {{ p.status }}">{{ p.status.replace('_',' ') }}</span> <strong>{{ L.pend[p.category] }}</strong> — {{ p.description }}<br><small>{{ p.created_at|dt }}{% if p.resolution %} · {{ p.resolution }}{% endif %}</small></div>
+{% else %}<div class="empty">Sem pendências.</div>{% endfor %}</div>
+</div>
+<div class="card" style="margin-top:16px"><div class="card-h"><h2><i class="bi bi-clipboard2-check"></i> Inspeções</h2></div>
+{% for i in h.inspections %}<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+<div class="row" style="align-items:center"><span style="flex:0 0 auto"><strong>#{{ i.id }}</strong> {{ i.finished_at|dt }}</span><span>{{ i.inspector }}</span>
+<span style="flex:0">{{ '%.1f%%'|format(i.conformity_pct) if i.conformity_pct is not none else '—' }}</span><span class="b {{ i.result }}" style="flex:0">{{ L.result[i.result] }}</span></div>
+{% if i.block_reason %}<small>Motivo: {{ i.block_reason }}</small>{% endif %}
+{% for n in ncmap.get(i.id, []) %}<div style="margin:6px 0 0 10px"><span class="b NC">NC</span> {{ L.category[n.category] }} · {{ n.label }}{% if n.note %} — <small>{{ n.note }}</small>{% endif %}
+<div class="thumbs" style="margin-top:4px">{% for p in n.photos %}<a href="{{ url_for('api.media', path=p) }}" target="_blank"><img src="{{ url_for('api.media', path=p) }}" loading="lazy" alt=""></a>{% endfor %}</div></div>{% endfor %}
+</div>{% else %}<div class="empty">Nenhuma inspeção.</div>{% endfor %}</div>
+<div class="grid g2" style="margin-top:16px">
+<div class="card"><div class="card-h"><h2><i class="bi bi-list-check"></i> Solicitações</h2></div>
+<div class="tbl-wrap"><table><tbody>{% for r in h.requests %}<tr><td>#{{ r.id }}<br><small>{{ r.created_at|dt }}</small></td><td>{{ r.service }}<br><small>{{ r.assignee or '—' }}</small></td><td><span class="b {{ r.status }}">{{ L.status[r.status] }}</span></td></tr>
+{% else %}<tr><td class="empty">Nenhuma.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-h"><h2><i class="bi bi-hospital"></i> Status do leito</h2></div>
+<ul class="timeline">{% for l in h.log %}<li><span class="b {{ l.new_status }}">{{ L.bed[l.new_status] }}</span> {{ l.at|dt }} · {{ l.who or 'sistema' }}{% if l.reason %}<br><small>{{ l.reason }}</small>{% endif %}</li>
+{% else %}<li class="mut">Sem alterações.</li>{% endfor %}</ul></div>
+</div>
+{% endblock %}

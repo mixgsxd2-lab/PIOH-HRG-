@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, toggle %}{% block heading %}Checklists de inspeção{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(260px,1fr) minmax(0,2fr)">
+<form method="post" class="card">{{ csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+  <div class="card-h"><h2>{{ 'Editar item' if edit else 'Novo item' }}</h2></div>
+  <div class="f"><label>Categoria</label><select name="category">{% for k, l in L.category.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.category == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="f"><label>Descrição</label><input name="label" required value="{{ edit.label if edit else '' }}"></div>
+  <div class="f"><label>Ordem</label><input type="number" name="sort" value="{{ edit.sort if edit else 0 }}"></div>
+  <button class="btn pri"><i class="bi bi-check2"></i>Salvar</button>{% if edit %} <a class="btn" href="{{ url_for('admin.checklist') }}">Cancelar</a>{% endif %}
+</form>
+<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Categoria</th><th>Item</th><th>Ordem</th><th></th></tr></thead><tbody>
+{% for i in rows %}<tr style="{{ '' if i.active else 'opacity:.5' }}"><td>{{ L.category[i.category] }}</td><td>{{ i.label }}</td><td>{{ i.sort }}</td>
+<td><a class="btn sm" href="?edit={{ i.id }}"><i class="bi bi-pencil"></i></a> {{ toggle('checklist_items', i) }}</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

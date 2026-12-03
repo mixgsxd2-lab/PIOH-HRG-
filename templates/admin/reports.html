@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block heading %}Relatórios{% endblock %}{% block sub %}Solicitações e inspeções por período, setor e responsável{% endblock %}
+{% block content %}
+<form class="card" method="get" style="max-width:720px">
+  <div class="row"><div class="f"><label>Início</label><input type="date" name="start" value="{{ start }}" required></div>
+  <div class="f"><label>Fim</label><input type="date" name="end" value="{{ end }}" required></div></div>
+  <div class="row"><div class="f"><label>Setor</label><select name="sector"><option value="">Todos</option>{% for s in sectors %}<option>{{ s }}</option>{% endfor %}</select></div>
+  <div class="f"><label>Responsável</label><select name="user"><option value="">Todos</option>{% for u in users %}<option value="{{ u.id }}">{{ u.full_name }} ({{ u.matricula }})</option>{% endfor %}</select></div></div>
+  <button class="btn pri" name="fmt" value="pdf"><i class="bi bi-filetype-pdf"></i>Gerar PDF</button>
+  <button class="btn" name="fmt" value="docx"><i class="bi bi-file-earmark-word"></i>Gerar Word</button>
+</form>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, toggle %}{% block heading %}Ambientes{% endblock %}
+{% block sub %}{{ total }} ambiente(s) encontrados{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('admin.qrcodes', sector=sector or '') }}"><i class="bi bi-qr-code"></i>Etiquetas QR</a>{% endblock %}
+{% block content %}
+<div class="grid g2">
+<form method="post" class="card">{{ csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+  <div class="card-h"><h2>{{ 'Editar ambiente' if edit else 'Novo ambiente' }}</h2></div>
+  <div class="row"><div class="f"><label>Andar *</label><input name="floor" required value="{{ edit.floor if edit else '' }}"></div>
+  <div class="f"><label>Setor *</label><input name="sector" required list="sectors" value="{{ edit.sector if edit else '' }}"></div></div>
+  <div class="row"><div class="f"><label>Quarto</label><input name="room" value="{{ edit.room or '' if edit else '' }}"></div>
+  <div class="f"><label>Leito</label><input name="bed" value="{{ edit.bed or '' if edit else '' }}" placeholder="vazio = área sem leito"></div></div>
+  <div class="row"><div class="f"><label>Código (auto se vazio)</label><input name="code" value="{{ edit.code if edit else '' }}"></div>
+  <div class="f"><label>Descrição</label><input name="description" value="{{ edit.description or '' if edit else '' }}"></div></div>
+  <button class="btn pri"><i class="bi bi-check2"></i>Salvar</button>{% if edit %} <a class="btn" href="{{ url_for('admin.environments') }}">Cancelar</a>{% endif %}
+</form>
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="mode" value="bulk">
+  <div class="card-h"><h2><i class="bi bi-lightning"></i> Cadastro em lote</h2></div>
+  <div class="row"><div class="f"><label>Andar *</label><input name="floor" required></div><div class="f"><label>Setor *</label><input name="sector" list="sectors" required></div></div>
+  <div class="row"><div class="f"><label>Quartos *</label><input name="rooms" required placeholder="101-130, 140"></div>
+  <div class="f"><label>Leitos por quarto</label><input name="beds" placeholder="A,B (vazio = sem leito)"></div></div>
+  <button class="btn ok"><i class="bi bi-plus-square-dotted"></i>Gerar ambientes</button>
+</form>
+</div>
+<datalist id="sectors">{% for s in sectors %}<option value="{{ s }}">{% endfor %}</datalist>
+<div class="card" style="margin-top:16px">
+<form class="row" method="get" style="margin-bottom:12px"><input name="q" value="{{ q }}" placeholder="Buscar código ou descrição">
+<select name="sector"><option value="">Todos os setores</option>{% for s in sectors %}<option {{ 'selected' if s == sector }}>{{ s }}</option>{% endfor %}</select>
+<button class="btn" style="flex:0"><i class="bi bi-search"></i></button></form>
+<div class="tbl-wrap"><table><thead><tr><th>Código</th><th>Andar</th><th>Setor</th><th>Quarto</th><th>Leito</th><th>Status</th><th></th></tr></thead><tbody>
+{% for e in rows %}<tr style="{{ '' if e.active else 'opacity:.5' }}"><td><strong>{{ e.code }}</strong>{% if e.description %}<br><small>{{ e.description }}</small>{% endif %}</td><td>{{ e.floor }}</td><td>{{ e.sector }}</td><td>{{ e.room or '—' }}</td><td>{{ e.bed or '—' }}</td>
+<td>{% if e.is_bed %}<span class="b {{ e.bed_status }}">{{ L.bed[e.bed_status] }}</span>{% else %}<small>área</small>{% endif %}</td>
+<td><a class="btn sm" href="?edit={{ e.id }}&q={{ q }}"><i class="bi bi-pencil"></i></a> <a class="btn sm" href="{{ url_for('dashboard.environment', eid=e.id) }}"><i class="bi bi-clock-history"></i></a> {{ toggle('environments', e) }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">Nenhum ambiente. Use o cadastro em lote para registrar andares inteiros.</td></tr>{% endfor %}</tbody></table></div>
+<div class="pager">{% if page > 1 %}<a class="btn sm" href="?q={{ q }}&sector={{ sector or '' }}&p={{ page - 1 }}">Anterior</a>{% endif %}<small>Página {{ page }} de {{ ((total + 59) // 60) or 1 }}</small>{% if page * 60 < total %}<a class="btn sm" href="?q={{ q }}&sector={{ sector or '' }}&p={{ page + 1 }}">Próxima</a>{% endif %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block heading %}Meu histórico{% endblock %}{% block sub %}Atendimentos e inspeções realizados por você{% endblock %}
+{% block content %}
+<div class="card"><div class="card-h"><h2><i class="bi bi-list-check"></i> Atendimentos ({{ reqs|length }})</h2></div>
+<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Abertura</th><th>Serviço</th><th>Ambiente</th><th>Status</th><th>Resposta</th><th>Execução</th><th>SLA</th></tr></thead><tbody>
+{% for r in reqs %}<tr><td>{{ r.id }}</td><td>{{ r.created_at|dt }}</td><td>{{ r.service }}<br><small>{{ r.module }}</small></td><td>{{ r.env_code }}</td>
+<td><span class="b {{ r.status }}">{{ L.status[r.status] }}</span>{% if r.close_reason %}<br><small>{{ r.close_reason }}</small>{% endif %}</td>
+<td>{{ r.created_at|mins(r.accepted_at) if r.accepted_at else '—' }}</td><td>{{ r.accepted_at|mins(r.executed_at) if r.executed_at else '—' }}</td>
+<td>{% if r.sla_late %}<span class="b late">vencido</span>{% else %}<span class="b encerrada">ok</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="empty">Nenhum atendimento.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-h"><h2><i class="bi bi-clipboard2-check"></i> Inspeções ({{ insps|length }})</h2></div>
+<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Data</th><th>Ambiente</th><th>Conformidade</th><th>Resultado</th></tr></thead><tbody>
+{% for i in insps %}<tr><td>{{ i.id }}</td><td>{{ i.finished_at|dt }}</td><td>{{ i.env_code }}<br><small>{{ i.sector }}</small></td>
+<td>{{ '%.1f%%'|format(i.conformity_pct) if i.conformity_pct is not none else '—' }}</td><td><span class="b {{ i.result }}">{{ L.result[i.result] }}</span>{% if i.block_reason %}<br><small>{{ i.block_reason }}</small>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Nenhuma inspeção.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

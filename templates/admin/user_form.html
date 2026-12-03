@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% from "_m.html" import csrf %}
+{% set v = form or u or {} %}
+{% block heading %}{{ u.full_name if u else 'Novo colaborador' }}{% endblock %}
+{% block sub %}{% if u %}Matrícula {{ u.matricula }} · {{ 'Ativo' if u.active else 'Desligado' }}{% else %}Cadastro de colaborador{% endif %}{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('admin.users') }}"><i class="bi bi-arrow-left"></i>Voltar</a>{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+<form method="post" class="card">{{ csrf() }}
+  <div class="card-h"><h2>Dados cadastrais</h2></div>
+  <div class="row">
+    <div class="f"><label>Matrícula *</label><input name="matricula" required value="{{ v.matricula or '' }}"></div>
+    <div class="f" style="flex:2"><label>Nome completo *</label><input name="full_name" required value="{{ v.full_name or '' }}"></div>
+  </div>
+  <div class="row">
+    <div class="f"><label>Nome social</label><input name="social_name" value="{{ v.social_name or '' }}"></div>
+    <div class="f"><label>CPF</label><input name="cpf" inputmode="numeric" maxlength="14" value="{{ v.cpf or '' }}" placeholder="somente números"></div>
+  </div>
+  <div class="row">
+    <div class="f"><label>Vínculo</label><select name="bond">{% for k, l in L.bond.items() %}<option value="{{ k }}" {{ 'selected' if v.bond == k }}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="f"><label>Empresa / cooperativa</label><select name="company_id"><option value="">—</option>{% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if (v.company_id|string) == (c.id|string) }}>{{ c.name }} ({{ c.kind }})</option>{% endfor %}</select></div>
+  </div>
+  <div class="row">
+    <div class="f"><label>Setor</label><input name="sector" value="{{ v.sector or '' }}"></div>
+    <div class="f"><label>Função</label><input name="job_title" value="{{ v.job_title or '' }}"></div>
+    <div class="f"><label>Admissão</label><input type="date" name="admission_date" value="{{ v.admission_date or '' }}"></div>
+  </div>
+  <div class="f"><label>Perfil de acesso</label><select name="role">{% for k, l in L.role.items() %}<option value="{{ k }}" {{ 'selected' if v.role == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="f"><label>Módulos</label><div class="checks">{% for m in modules %}<label><input type="checkbox" name="modules" value="{{ m.id }}" {{ 'checked' if m.id in user_mods or (form and (m.id|string) in form.getlist('modules')) }}><i class="bi {{ m.icon }}" style="color:{{ m.color }}"></i>{{ m.name }}</label>{% endfor %}</div></div>
+  {% if not u %}<div class="f"><label>Credencial inicial (mín. 8 caracteres)</label><input type="password" name="password" minlength="8" autocomplete="new-password"></div>{% endif %}
+  <button class="btn pri"><i class="bi bi-check2"></i>Salvar</button>
+</form>
+{% if u %}<div>
+  <form method="post" action="{{ url_for('admin.user_password', uid=u.id) }}" class="card">{{ csrf() }}
+    <div class="card-h"><h2><i class="bi bi-key"></i> Credencial</h2>{% if not u.password_hash %}<span class="b pendente">não definida</span>{% endif %}</div>
+    <div class="f"><label>Nova credencial (mín. 8 caracteres)</label><input type="password" name="password" minlength="8" required autocomplete="new-password"></div>
+    <button class="btn"><i class="bi bi-arrow-repeat"></i>Definir credencial</button>
+  </form>
+  {% if u.active %}
+  <form method="post" action="{{ url_for('admin.user_terminate', uid=u.id) }}" class="card" data-confirm="Desligar colaborador e revogar o acesso? O histórico é preservado.">{{ csrf() }}
+    <div class="card-h"><h2><i class="bi bi-person-x"></i> Desligamento</h2></div>
+    <div class="f"><label>Data</label><input type="date" name="date" required></div>
+    <div class="f"><label>Motivo (mín. 10 caracteres)</label><textarea name="reason" minlength="10" required></textarea></div>
+    <button class="btn danger"><i class="bi bi-person-x"></i>Desligar</button>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('admin.user_reactivate', uid=u.id) }}" class="card" data-confirm="Reativar este colaborador?">{{ csrf() }}
+    <div class="card-h"><h2><i class="bi bi-person-check"></i> Desligado</h2></div>
+    <p>Em {{ u.terminated_at.strftime('%d/%m/%Y') }} — {{ u.termination_reason }}</p>
+    <button class="btn ok"><i class="bi bi-person-check"></i>Reativar</button>
+  </form>
+  {% endif %}
+</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, toggle %}{% block heading %}Empresas e cooperativas{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(260px,1fr) minmax(0,2fr)">
+<form method="post" class="card">{{ csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+  <div class="card-h"><h2>{{ 'Editar' if edit else 'Nova' }}</h2></div>
+  <div class="f"><label>Nome</label><input name="name" required value="{{ edit.name if edit else '' }}"></div>
+  <div class="f"><label>Tipo</label><select name="kind"><option value="empresa">Empresa</option><option value="cooperativa" {{ 'selected' if edit and edit.kind == 'cooperativa' }}>Cooperativa</option></select></div>
+  <div class="f"><label>CNPJ</label><input name="cnpj" value="{{ edit.cnpj or '' if edit else '' }}"></div>
+  <button class="btn pri"><i class="bi bi-check2"></i>Salvar</button>{% if edit %} <a class="btn" href="{{ url_for('admin.companies') }}">Cancelar</a>{% endif %}
+</form>
+<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>Tipo</th><th>CNPJ</th><th>Colab.</th><th></th></tr></thead><tbody>
+{% for c in rows %}<tr style="{{ '' if c.active else 'opacity:.5' }}"><td>{{ c.name }}</td><td>{{ c.kind|capitalize }}</td><td>{{ c.cnpj or '—' }}</td><td>{{ c.n }}</td>
+<td><a class="btn sm" href="?edit={{ c.id }}"><i class="bi bi-pencil"></i></a> {{ toggle('companies', c) }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Nenhuma empresa cadastrada.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro toggle(table, row) %}<form method="post" action="{{ url_for('admin.toggle', table=table, rid=row.id) }}" class="inline" data-confirm="{{ 'Desativar' if row.active else 'Reativar' }} este registro?">{{ csrf() }}
+<button class="btn sm {{ 'danger' if row.active else 'ok' }}"><i class="bi bi-{{ 'pause-circle' if row.active else 'play-circle' }}"></i>{{ 'Desativar' if row.active else 'Ativar' }}</button></form>{% endmacro %}
+{% macro badge(v, label) %}<span class="b {{ v }}">{{ label or v }}</span>{% endmacro %}

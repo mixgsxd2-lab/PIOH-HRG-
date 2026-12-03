@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% block heading %}Inspeção · {{ env.code }}{% endblock %}
+{% block sub %}{{ env.floor }} · {{ env.sector }}{% if env.room %} · Quarto {{ env.room }}{% endif %}{% if env.bed %} · Leito {{ env.bed }}{% endif %}{% endblock %}
+{% block actions %}{% if env.is_bed %}<span class="b {{ env.bed_status }}">{{ L.bed[env.bed_status] }}</span>{% endif %}
+<div class="card" style="padding:8px 14px"><small class="mut">Conformidade</small> <span class="gauge" id="pct" style="font-size:22px">—</span></div>{% endblock %}
+{% block content %}
+<div class="card" id="ck">
+{% for cat, items in cats.items() %}
+<div class="cat"><div class="cat-h"><i class="bi bi-chevron-right"></i>{{ L.category[cat] }}</div>
+{% for it in items %}
+<div class="qi" data-id="{{ it.id }}"><div class="lbl">{{ it.label }}</div>
+  <div class="seg"><button type="button" data-v="C">C</button><button type="button" data-v="NC">NC</button><button type="button" data-v="NA">N/A</button></div>
+  <div class="nc-box"><input class="note" placeholder="Descreva a não conformidade" style="flex:1;min-width:200px">
+    <label class="btn sm danger"><i class="bi bi-camera"></i>Foto obrigatória<input type="file" accept="image/*" capture="environment" hidden></label>
+    <div class="thumbs"></div></div>
+</div>{% endfor %}</div>
+{% else %}<div class="empty">Nenhum item de checklist ativo. Cadastre em Administração › Checklists.</div>{% endfor %}
+</div>
+<div class="card"><div class="card-h"><h2><i class="bi bi-tools"></i> Pendências encontradas</h2><button class="btn sm" id="addp"><i class="bi bi-plus"></i>Pendência</button></div>
+  <div id="pends"></div>
+  <div class="f"><label>Observações gerais</label><textarea id="notes"></textarea></div>
+</div>
+<div class="sticky-foot"><div class="row" style="justify-content:flex-end;flex-wrap:wrap">
+  <button class="btn ok" data-r="liberado" style="flex:0"><i class="bi bi-check2-circle"></i>Liberar</button>
+  <button class="btn warn" data-r="refazer" style="flex:0"><i class="bi bi-arrow-repeat"></i>Refazer higienização</button>
+  <button class="btn danger" data-r="bloqueado" style="flex:0"><i class="bi bi-slash-circle"></i>Bloquear</button>
+</div></div>
+<template id="ptpl"><div class="row pend" style="align-items:center"><select class="pc" style="flex:0 0 160px">{% for k, l in L.pend.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+<input class="pd" placeholder="Descrição da pendência"><button type="button" class="btn sm" style="flex:0" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button></div></template>
+{% endblock %}
+{% block scripts %}<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const st = {};
+  const calc = () => { let c = 0, nc = 0; Object.values(st).forEach(s => { if (s.a === 'C') c++; else if (s.a === 'NC') nc++; });
+    PIOH.$('#pct').textContent = c + nc ? (100 * c / (c + nc)).toFixed(1) + '%' : '—'; };
+  PIOH.$$('.qi').forEach(q => {
+    const id = +q.dataset.id; st[id] = {a: null, photos: []};
+    q.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+      q.querySelectorAll('.seg button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+      st[id].a = b.dataset.v; q.querySelector('.nc-box').classList.toggle('show', b.dataset.v === 'NC'); calc(); });
+    q.querySelector('input[type=file]').addEventListener('change', async ev => {
+      for (const f of ev.target.files) { try { const r = await PIOH.upload('/api/upload', f); st[id].photos.push(r.path);
+        q.querySelector('.thumbs').insertAdjacentHTML('beforeend', `<img src="${URL.createObjectURL(f)}" alt="">`); } catch (e) { PIOH.toast(e.message, 1); } }
+      ev.target.value = ''; });
+  });
+  PIOH.$('#addp').onclick = () => PIOH.$('#pends').appendChild(PIOH.$('#ptpl').content.cloneNode(true));
+  PIOH.$$('[data-r]').forEach(b => b.onclick = async () => {
+    const answers = [];
+    for (const q of PIOH.$$('.qi')) { const id = +q.dataset.id, s = st[id];
+      if (!s.a) { q.scrollIntoView({block: 'center'}); return PIOH.toast('Responda todos os itens do checklist.', 1); }
+      if (s.a === 'NC' && !s.photos.length) { q.scrollIntoView({block: 'center'}); return PIOH.toast('Não conformidade exige foto.', 1); }
+      answers.push({item_id: id, answer: s.a, note: q.querySelector('.note').value, photos: s.photos}); }
+    const pend = PIOH.$$('.pend').map(p => ({category: p.querySelector('.pc').value, description: p.querySelector('.pd').value.trim()})).filter(p => p.description);
+    let reason = null;
+    if (b.dataset.r === 'bloqueado') { reason = await PIOH.ask('Bloquear ambiente', {min: 10, label: 'Motivo do bloqueio', danger: true}); if (reason === null) return; }
+    else if (!await PIOH.ask(b.dataset.r === 'liberado' ? 'Liberar ambiente?' : 'Solicitar nova higienização?', {label: ''})) return;
+    PIOH.$$('[data-r]').forEach(x => x.disabled = true);
+    try { await PIOH.api(location.pathname, {method: 'POST', json: {answers, result: b.dataset.r, block_reason: reason,
+            notes: PIOH.$('#notes').value, pendencies: pend, request_id: {{ request_id|tojson }}}});
+      PIOH.toast('Inspeção registrada.'); setTimeout(() => location.href = '{{ url_for("operator.history") }}', 700);
+    } catch (e) { PIOH.toast(e.message, 1); PIOH.$$('[data-r]').forEach(x => x.disabled = false); }
+  });
+});
+</script>{% endblock %}

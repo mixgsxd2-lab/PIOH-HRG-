@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block heading %}Colaboradores{% endblock %}
+{% block actions %}<a class="btn pri" href="{{ url_for('admin.user_form') }}"><i class="bi bi-person-plus"></i>Novo colaborador</a>{% endblock %}
+{% block content %}
+<div class="tabs"><a href="?st=ativos" class="{{ 'on' if st != 'desligados' }}">Ativos</a><a href="?st=desligados" class="{{ 'on' if st == 'desligados' }}">Desligados</a></div>
+<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Matrícula</th><th>Nome</th><th>Vínculo</th><th>Empresa</th><th>Setor / Função</th><th>Perfil</th><th>Módulos</th><th></th></tr></thead><tbody>
+{% for u in rows %}<tr>
+<td><strong>{{ u.matricula }}</strong></td>
+<td>{{ u.full_name }}{% if u.social_name %}<br><small>Nome social: {{ u.social_name }}</small>{% endif %}{% if not u.password_hash and u.active %}<br><span class="b pendente">sem credencial</span>{% endif %}</td>
+<td>{{ L.bond[u.bond] }}</td><td>{{ u.company or '—' }}</td><td>{{ u.sector or '—' }}<br><small>{{ u.job_title or '' }}</small></td>
+<td>{{ L.role[u.role] }}</td><td><small>{{ u.mods|join(', ') or '—' }}</small></td>
+<td>{% if not u.active %}<small>Desligado {{ u.terminated_at.strftime('%d/%m/%Y') }}</small><br>{% endif %}<a class="btn sm" href="{{ url_for('admin.user_form', uid=u.id) }}"><i class="bi bi-pencil"></i>Abrir</a></td></tr>
+{% else %}<tr><td colspan="8" class="empty">Nenhum colaborador.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

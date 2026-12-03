@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block heading %}Etiquetas QR Code{% endblock %}{% block sub %}{{ rows|length }} etiqueta(s){% if sector %} · {{ sector }}{% endif %}{% endblock %}
+{% block actions %}<button class="btn pri" onclick="print()"><i class="bi bi-printer"></i>Imprimir</button>{% endblock %}
+{% block content %}
+<div class="qr-grid">{% for e in rows %}<div class="qr">{{ e.svg|safe }}<strong>{{ e.code }}</strong><br><small style="color:#333">{{ e.sector }} · {{ e.floor }}</small></div>
+{% else %}<div class="empty">Nenhum ambiente ativo.</div>{% endfor %}</div>
+{% endblock %}

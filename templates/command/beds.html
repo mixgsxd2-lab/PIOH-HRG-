@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}Leitos{% endblock %}{% block sub %}{{ rows|length }} leito(s){% if sector %} · {{ sector }}{% endif %}{% endblock %}
+{% block actions %}<form method="get"><select name="sector" onchange="this.form.submit()" style="width:auto"><option value="">Todos os setores</option>{% for s in sectors %}<option {{ 'selected' if s == sector }}>{{ s }}</option>{% endfor %}</select></form>{% endblock %}
+{% block content %}
+<div class="grid g6" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px">
+{% for k, l in L.bed.items() %}<div class="card kpi"><div class="l"><span class="b {{ k }}">{{ l }}</span></div><div class="v">{{ counts.get(k, 0) }}</div></div>{% endfor %}</div>
+<div class="card"><div class="beds">
+{% for b in rows %}<div class="bed bs-{{ b.bed_status }}" data-id="{{ b.id }}" data-code="{{ b.code }}" data-st="{{ b.bed_status }}">
+<strong>{{ b.code }}</strong><small>{{ b.sector }}</small><span class="b {{ b.bed_status }}">{{ L.bed[b.bed_status] }}</span>
+<small class="mut" data-since="{{ b.status_changed_at.timestamp()|int }}"></small>{% if b.pend %}<small style="color:var(--amber)"><i class="bi bi-tools"></i> {{ b.pend }} pendência(s)</small>{% endif %}</div>
+{% else %}<div class="empty">Nenhum leito cadastrado.</div>{% endfor %}</div></div>
+<dialog id="bd"><form method="post">{{ csrf() }}<input type="hidden" name="environment_id">
+<h2 id="bdt"></h2><div class="f"><label>Novo status</label><select name="status">{% for k, l in L.bed.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+<div class="f"><label>Justificativa <small>(obrigatória para bloquear/desbloquear, mín. 10)</small></label><textarea name="reason"></textarea></div>
+<div class="row" style="justify-content:space-between"><a class="btn" id="bdh" style="flex:0"><i class="bi bi-clock-history"></i>Histórico</a><a class="btn" id="bdi" style="flex:0"><i class="bi bi-clipboard2-check"></i>Inspecionar</a>
+<button type="button" class="btn" onclick="this.closest('dialog').close()" style="flex:0">Fechar</button><button class="btn pri" style="flex:0">Salvar</button></div></form></dialog>
+{% endblock %}
+{% block scripts %}<script>
+document.addEventListener('DOMContentLoaded', () => { const d = PIOH.$('#bd');
+  PIOH.$$('.bed').forEach(b => b.onclick = () => { d.querySelector('[name=environment_id]').value = b.dataset.id; d.querySelector('[name=status]').value = b.dataset.st;
+    PIOH.$('#bdt').textContent = 'Leito ' + b.dataset.code; PIOH.$('#bdh').href = '/dashboard/ambiente/' + b.dataset.id; PIOH.$('#bdi').href = '/operator/inspecao/' + b.dataset.id; d.showModal(); });
+  PIOH.startLive(); PIOH.onEvent(() => { if (!d.open) location.reload(); }); });
+</script>{% endblock %}

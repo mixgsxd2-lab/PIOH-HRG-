@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% from "_m.html" import csrf, toggle %}{% block heading %}Serviços{% endblock %}
+{% block sub %}Configuração dinâmica por módulo: prioridade, cor, ícone, campos obrigatórios, itens e tamanhos{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(300px,1fr) minmax(0,2fr)">
+<form method="post" class="card">{{ csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+  <div class="card-h"><h2>{{ 'Editar serviço' if edit else 'Novo serviço' }}</h2></div>
+  <div class="f"><label>Módulo</label><select name="module_id">{% for m in modules %}<option value="{{ m.id }}" {{ 'selected' if edit and edit.module_id == m.id }}>{{ m.name }}</option>{% endfor %}</select></div>
+  <div class="f"><label>Nome</label><input name="name" required value="{{ edit.name if edit else '' }}"></div>
+  <div class="row"><div class="f"><label>Prioridade padrão</label><select name="default_priority">{% for k, l in L.priority.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.default_priority == k }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="f"><label>Cor</label><input type="color" name="color" value="{{ edit.color if edit else '#1565C0' }}"></div>
+  <div class="f"><label>Ícone (Bootstrap Icons)</label><input name="icon" value="{{ edit.icon if edit else 'bi-wrench' }}"></div></div>
+  <div class="f"><label>Campos obrigatórios na execução</label><div class="checks">{% for r in required %}<label><input type="checkbox" name="required" value="{{ r }}" {{ 'checked' if edit and r in edit.required_fields }}>{{ L.required[r] }}</label>{% endfor %}</div></div>
+  <div class="f"><label>Itens (um por linha)</label><textarea name="items">{{ edit['items']|join('\n') if edit else '' }}</textarea></div>
+  <div class="f"><label>Tamanhos disponíveis</label><div class="checks">{% for s in SIZES %}<label><input type="checkbox" name="sizes" value="{{ s }}" {{ 'checked' if edit and s in edit.sizes }}>{{ s }}</label>{% endfor %}</div></div>
+  <button class="btn pri"><i class="bi bi-check2"></i>Salvar</button>{% if edit %} <a class="btn" href="{{ url_for('admin.services') }}">Cancelar</a>{% endif %}
+</form>
+<div class="card"><div class="tbl-wrap"><table><thead><tr><th>Serviço</th><th>Módulo</th><th>Prioridade</th><th>Obrigatórios</th><th></th></tr></thead><tbody>
+{% for s in rows %}<tr style="{{ '' if s.active else 'opacity:.5' }}"><td><i class="bi {{ s.icon }}" style="color:{{ s.color }}"></i> <strong>{{ s.name }}</strong>{% if s['items'] %}<br><small>{{ s['items']|join(', ') }}</small>{% endif %}</td>
+<td>{{ s.module }}</td><td><span class="b {{ s.default_priority }}">{{ L.priority[s.default_priority] }}</span></td>
+<td><small>{% for r in s.required_fields %}{{ L.required[r] }}{{ ', ' if not loop.last }}{% else %}—{% endfor %}</small></td>
+<td><a class="btn sm" href="?edit={{ s.id }}"><i class="bi bi-pencil"></i></a> {{ toggle('services', s) }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Nenhum serviço.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

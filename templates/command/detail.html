@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}Solicitação #{{ r.id }} · {{ r.service }}{% endblock %}
+{% block sub %}{{ r.module }} · {{ r.env_code }} · {{ r.sector }}{% endblock %}
+{% block actions %}<span class="b {{ r.priority }}">{{ L.priority[r.priority] }}</span><span class="b {{ r.status }}">{{ L.status[r.status] }}</span>
+{% if r.sla_late %}<span class="b late">SLA vencido</span>{% endif %}<a class="btn" href="{{ url_for('command.index') }}"><i class="bi bi-arrow-left"></i>Central</a>{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+<div>
+{% if items %}<div class="card"><div class="card-h"><h2><i class="bi bi-basket"></i> Conferência de itens</h2></div>
+<div class="tbl-wrap"><table><thead><tr><th>Item</th><th>Tamanho</th><th>Solicitado</th><th>Entregue</th><th>Diferença</th><th>Justificativa</th></tr></thead><tbody>
+{% for i in items %}{% set diff = (i.qty_delivered or 0) - (i.qty_requested or 0) if i.qty_requested is not none and i.qty_delivered is not none else none %}
+<tr><td>{{ i.item }}</td><td>{{ i.size or '—' }}</td><td>{{ i.qty_requested if i.qty_requested is not none else '—' }}</td>
+<td><strong>{{ i.qty_delivered if i.qty_delivered is not none else '—' }}</strong></td>
+<td>{% if diff is not none %}<span class="b {{ 'encerrada' if diff == 0 else 'pendente' }}">{{ '%+d'|format(diff) }}</span>{% endif %}</td><td><small>{{ i.zero_justification or '' }}</small></td></tr>{% endfor %}
+</tbody></table></div>
+{% if r.weight_kg or r.temperature_c %}<p>Peso: <strong>{{ r.weight_kg or '—' }} kg</strong> · Temperatura: <strong>{{ r.temperature_c or '—' }} °C</strong></p>{% endif %}</div>{% endif %}
+<div class="card"><div class="card-h"><h2><i class="bi bi-images"></i> Fotos ({{ photos|length }})</h2></div>
+<div class="photo-grid">{% for p in photos %}<a href="{{ url_for('api.media', path=p.path) }}" target="_blank"><img src="{{ url_for('api.media', path=p.path) }}" loading="lazy" alt=""><span class="b {{ 'aguardando_confirmacao' if p.kind == 'antes' else 'encerrada' }}">{{ p.kind }}</span></a>
+{% else %}<div class="empty">Sem fotos.</div>{% endfor %}</div></div>
+{% if r.status == 'aguardando_confirmacao' %}<div class="card"><div class="card-h"><h2><i class="bi bi-clipboard-check"></i> Validação da central</h2></div>
+<div class="row" style="flex-wrap:wrap">
+<form method="post" action="{{ url_for('command.act', rid=r.id, action='confirmar') }}" data-confirm="Confirmar e encerrar a solicitação #{{ r.id }}?" style="flex:0">{{ csrf() }}<button class="btn ok"><i class="bi bi-check2-all"></i>Aceitar e encerrar</button></form>
+<form method="post" action="{{ url_for('command.act', rid=r.id, action='bloquear') }}" data-reason-min="10" data-title="Bloquear (reprovar) solicitação #{{ r.id }}" style="flex:0">{{ csrf() }}<button class="btn danger"><i class="bi bi-slash-circle"></i>Bloquear</button></form>
+</div></div>{% elif r.status in ('pendente','em_atendimento') %}<div class="card"><div class="row">
+<form method="post" action="{{ url_for('command.act', rid=r.id, action='cancelar') }}" data-reason-min="10" data-title="Cancelar solicitação" style="flex:0">{{ csrf() }}<button class="btn warn"><i class="bi bi-x-circle"></i>Cancelar</button></form>
+<form method="post" action="{{ url_for('command.act', rid=r.id, action='bloquear') }}" data-reason-min="10" data-title="Bloquear solicitação" style="flex:0">{{ csrf() }}<button class="btn danger"><i class="bi bi-slash-circle"></i>Bloquear</button></form></div></div>{% endif %}
+</div>
+<div class="card"><div class="card-h"><h2><i class="bi bi-clock-history"></i> Linha do tempo</h2></div>
+<ul class="timeline">
+  <li><strong>Aberta</strong> {{ r.created_at|dt }}<br><small>por {{ r.creator }} · SLA {{ r.sla_minutes }} min</small>{% if r.notes %}<br><small>{{ r.notes }}</small>{% endif %}</li>
+  {% if r.accepted_at %}<li><strong>Aceita</strong> {{ r.accepted_at|dt }} — {{ r.assignee }}<br><small>resposta em {{ r.created_at|mins(r.accepted_at) }}</small>{% if r.accept_justification %}<br><small>Justificativa: {{ r.accept_justification }}</small>{% endif %}</li>{% endif %}
+  {% if r.executed_at %}<li><strong>Executada</strong> {{ r.executed_at|dt }}<br><small>execução em {{ r.accepted_at|mins(r.executed_at) }}</small>{% if r.execution_notes %}<br><small>{{ r.execution_notes }}</small>{% endif %}</li>{% endif %}
+  {% if r.closed_at %}<li><strong>{{ L.status[r.status] }}</strong> {{ r.closed_at|dt }} por {{ r.closer }}{% if r.close_reason %}<br><small>{{ r.close_reason }}</small>{% endif %}</li>{% endif %}
+</ul></div>
+</div>
+{% endblock %}
