@@ -1,10 +1,9 @@
 {% extends "base.html" %}{% block heading %}Administração{% endblock %}
 {% block content %}
-<div class="grid g4">
+<div class="grid g3">
   <a class="card kpi blue" href="{{ url_for('admin.users') }}"><div class="l">Colaboradores ativos</div><div class="v">{{ c.users_on }}</div></a>
   <a class="card kpi green" href="{{ url_for('admin.environments') }}"><div class="l">Ambientes</div><div class="v">{{ c.envs }}</div></a>
   <a class="card kpi" href="{{ url_for('admin.services') }}"><div class="l">Serviços ativos</div><div class="v">{{ c.services }}</div></a>
-  <a class="card kpi amber" href="{{ url_for('admin.pendencies') }}"><div class="l">Pendências abertas</div><div class="v">{{ c.pend }}</div></a>
 </div>
 <div class="card" style="margin-top:16px"><div class="card-h"><h2>Últimas alterações</h2></div>
 <div class="tbl-wrap"><table><thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Registro</th></tr></thead><tbody>

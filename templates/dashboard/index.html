@@ -15,7 +15,7 @@
   <div class="card span-7"><div class="card-h"><h2>Solicitações por dia</h2></div><div class="chart-box"><canvas id="c1" aria-label="Solicitações por dia"></canvas></div></div>
   <div class="card span-5"><div class="card-h"><h2>Volume por módulo</h2></div><div class="chart-box"><canvas id="c4" aria-label="Volume por módulo"></canvas></div></div>
 </div>
-<details class="more" style="margin-top:16px"><summary>Mais indicadores (conformidade, não conformidades, tempos e ranking)</summary>
+<details class="more" style="margin-top:16px"><summary>Mais indicadores (conformidade, não conformidades e tempos)</summary>
 <div class="grid g4" style="margin-bottom:16px">
   <div class="card kpi"><div class="l">Conformidade global</div><div class="v">{{ d.insp.conf if d.insp.conf is not none else '—' }}{{ '%' if d.insp.conf is not none }}</div><small>{{ d.insp.n }} inspeções</small></div>
   <div class="card kpi"><div class="l">Leitos bloqueados</div><div class="v">{{ beds.get('bloqueado', 0) }}</div></div>
@@ -25,11 +25,7 @@
 <div class="bento">
   <div class="card span-5"><div class="card-h"><h2>Conformidade por setor</h2></div><div class="chart-box"><canvas id="c2" aria-label="Conformidade por setor"></canvas></div></div>
   <div class="card span-7"><div class="card-h"><h2>Principais não conformidades</h2></div><div class="chart-box"><canvas id="c3" aria-label="Principais não conformidades"></canvas></div></div>
-<div class="card span-12"><div class="card-h"><h2><i class="bi bi-trophy"></i> Ranking de colaboradores</h2><small class="mut">produtividade · velocidade · qualidade</small></div>
-<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Colaborador</th><th>Execuções</th><th>Inspeções</th><th>Tempo médio exec.</th><th>Dentro do SLA</th><th>Conformidade média</th><th>Bloqueadas</th></tr></thead><tbody>
-{% for r in d.ranking %}<tr><td>{{ loop.index }}</td><td><strong>{{ r.name }}</strong><br><small>{{ r.matricula }}</small></td><td>{{ r.execs }}</td><td>{{ r.insps }}</td>
-<td>{{ r.t_exec ~ ' min' if r.t_exec is not none else '—' }}</td><td>{{ r.sla_ok ~ '%' if r.sla_ok is not none else '—' }}</td><td>{{ r.conf ~ '%' if r.conf is not none else '—' }}</td><td>{{ r.bloqueadas }}</td></tr>
-{% else %}<tr><td colspan="8" class="empty">Sem atividade no período.</td></tr>{% endfor %}</tbody></table></div></div>
+
 </div></details>
 {% endblock %}
 {% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script><script>

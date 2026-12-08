@@ -62,10 +62,12 @@ def test_auth_and_roles(ctx):
     assert op.get("/command/").status_code == 403
     assert op.get("/operator/").status_code == 200
     adm = login(ctx, "7311")
-    for url in ("/admin/", "/admin/colaboradores", "/admin/ambientes", "/admin/servicos", "/admin/checklist", "/admin/empresas",
-                "/admin/pendencias", "/admin/relatorios", "/admin/ambientes/qrcodes", "/command/", "/command/leitos", "/dashboard/",
+    for url in ("/admin/", "/admin/colaboradores", "/admin/ambientes", "/admin/servicos", "/admin/checklist",
+                "/admin/relatorios", "/admin/ambientes/qrcodes", "/command/", "/command/leitos", "/dashboard/",
                 "/dashboard/ambientes?q=UTI", "/operator/inspecao", "/operator/historico"):
         assert adm.get(url).status_code == 200, url
+    for url in ("/admin/empresas", "/admin/pendencias"):  # funções retiradas
+        assert adm.get(url).status_code == 404, url
 
 
 def test_hygiene_flow_and_bed_status(ctx):
@@ -82,37 +84,35 @@ def test_hygiene_flow_and_bed_status(ctx):
     op.post(f"/operator/solicitacoes/{rid}/aceitar")
     assert one("select status from requests where id=%s", (rid,))["status"] == "em_atendimento"
     op.post(f"/operator/solicitacoes/{rid}", data={"notes": "ok"})
-    assert one("select status from requests where id=%s", (rid,))["status"] == "aguardando_confirmacao"
+    # concluir encerra direto (sem confirmação da central)
+    r = one("select status, closed_at, closed_by from requests where id=%s", (rid,))
+    assert r["status"] == "encerrada" and r["closed_at"] and r["closed_by"] == ctx["ids"]["7221"]
     assert one("select bed_status from environments where id=%s", (env,))["bed_status"] == "aguardando_checagem"
-    # operador não pode encerrar; central confirma
-    assert op.post(f"/command/solicitacoes/{rid}/confirmar", json={}).status_code == 403
-    assert central.post(f"/command/solicitacoes/{rid}/confirmar", json={}).status_code == 200
-    assert one("select status from requests where id=%s", (rid,))["status"] == "encerrada"
+    assert central.post(f"/command/solicitacoes/{rid}/confirmar", json={}).status_code == 404
     # finalizada não volta
     with pytest.raises(Exception):
         ctx["query"]("update requests set status='em_atendimento' where id=%s", (rid,))
     assert central.post(f"/command/solicitacoes/{rid}/cancelar", json={"reason": "motivo qualquer longo"}).status_code == 422
 
 
-def test_late_accept_requires_justification(ctx):
+def test_late_accept_without_justification(ctx):
     central, op = login(ctx, "7364"), login(ctx, "7221")
     rid = create(central, ctx["envs"]["2º-UTI-202-A"], ctx["svcs"]["Higienização terminal"]).get_json()["id"]
     ctx["query"]("alter table requests disable trigger requests_guard")
     ctx["query"]("update requests set created_at = now() - interval '11 minutes' where id=%s", (rid,))
     ctx["query"]("alter table requests enable trigger requests_guard")
-    op.post(f"/operator/solicitacoes/{rid}/aceitar", data={"justification": "curta"})
-    assert ctx["one"]("select status from requests where id=%s", (rid,))["status"] == "pendente"
-    op.post(f"/operator/solicitacoes/{rid}/aceitar", data={"justification": "Estava em outro atendimento crítico"})
-    r = ctx["one"]("select status, accept_justification from requests where id=%s", (rid,))
-    assert r["status"] == "em_atendimento" and r["accept_justification"]
+    op.post(f"/operator/solicitacoes/{rid}/aceitar")
+    r = ctx["one"]("select status, accepted_at - created_at > interval '10 minutes' late from requests where id=%s", (rid,))
+    assert r["status"] == "em_atendimento" and r["late"]
 
 
-def test_cancel_and_block_need_reason(ctx):
+def test_cancel_needs_reason_and_block_removed(ctx):
     central = login(ctx, "7364")
     rid = create(central, ctx["envs"]["2º-UTI-203-A"], ctx["svcs"]["Higienização terminal"]).get_json()["id"]
     assert central.post(f"/command/solicitacoes/{rid}/cancelar", json={"reason": "curto"}).status_code == 422
-    assert central.post(f"/command/solicitacoes/{rid}/bloquear", json={"reason": "Ambiente interditado pela CCIH"}).status_code == 200
-    assert ctx["one"]("select status from requests where id=%s", (rid,))["status"] == "bloqueada"
+    assert central.post(f"/command/solicitacoes/{rid}/bloquear", json={"reason": "Ambiente interditado pela CCIH"}).status_code == 404
+    assert central.post(f"/command/solicitacoes/{rid}/cancelar", json={"reason": "Ambiente interditado pela CCIH"}).status_code == 200
+    assert ctx["one"]("select status from requests where id=%s", (rid,))["status"] == "cancelada"
 
 
 def test_inspection_rules(ctx):
@@ -165,10 +165,8 @@ def test_laundry_flow(ctx):
     form["size"] = ["G"]; form["qty_delivered"] = ["4"]; form["weight"] = "2,5"
     op.post(f"/operator/solicitacoes/{rid}", data=form)
     r = ctx["one"]("select status, weight_kg from requests where id=%s", (rid,))
-    assert r["status"] == "aguardando_confirmacao" and float(r["weight_kg"]) == 2.5
+    assert r["status"] == "encerrada" and float(r["weight_kg"]) == 2.5
     assert central.get(f"/command/solicitacoes/{rid}").status_code == 200
-    central.post(f"/command/solicitacoes/{rid}/confirmar")
-    assert ctx["one"]("select status from requests where id=%s", (rid,))["status"] == "encerrada"
 
 
 def test_termination_revokes_access(ctx):
@@ -189,8 +187,6 @@ def test_reports_dashboard_and_history(ctx):
     adm = login(ctx, "7311")
     r = adm.get("/admin/relatorios?fmt=pdf&start=2026-01-01&end=2027-01-01")
     assert r.status_code == 200 and r.data[:4] == b"%PDF"
-    r = adm.get("/admin/relatorios?fmt=docx&start=2026-01-01&end=2027-01-01")
-    assert r.status_code == 200 and r.data[:2] == b"PK"
     for d in (1, 30):
         assert adm.get(f"/dashboard/?days={d}").status_code == 200
     assert adm.get(f"/dashboard/ambiente/{ctx['envs']['2º-UTI-201-B']}").status_code == 200

@@ -85,18 +85,6 @@ def user_password(uid):
     return redirect(url_for("admin.user_form", uid=uid))
 
 
-# ----- Empresas / cooperativas -----
-@bp.route("/empresas", methods=["GET", "POST"])
-def companies():
-    if request.method == "POST":
-        _do(ops.save_company, "Empresa salva.", request.form, request.form.get("id", type=int))
-        return redirect(url_for("admin.companies"))
-    rows = query("""select c.*, (select count(*) from users u where u.company_id = c.id and u.active) n
-        from companies c order by c.active desc, c.name""")
-    return render_template("admin/companies.html", rows=rows, edit=one("select * from companies where id = %s",
-                                                                        (request.args.get("edit", type=int),)))
-
-
 @bp.post("/toggle/<table>/<int:rid>")
 def toggle(table, rid):
     _do(ops.toggle_active, "Status alterado.", table, rid)
@@ -159,21 +147,6 @@ def services():
                            edit=one("select * from services where id = %s", (request.args.get("edit", type=int),)))
 
 
-# ----- Pendências -----
-@bp.route("/pendencias", methods=["GET", "POST"])
-def pendencies():
-    if request.method == "POST":
-        if request.form.get("id"):
-            _do(ops.update_pendency, "Pendência atualizada.", request.form.get("id", type=int), request.form.get("status"),
-                request.form.get("resolution"))
-        else:
-            _do(ops.create_pendency, "Pendência registrada.", request.form.get("environment_id", type=int),
-                request.form.get("category"), request.form.get("description"))
-        return redirect(url_for("admin.pendencies", st=request.args.get("st", ""), cat=request.args.get("cat", "")))
-    st, cat = request.args.get("st") or None, request.args.get("cat") or None
-    return render_template("admin/pendencies.html", rows=queries.pendencies(st, cat), st=st, cat=cat)
-
-
 # ----- Relatórios -----
 @bp.route("/relatorios")
 def reports_page():
@@ -195,8 +168,5 @@ def reports_page():
     title = "HRG · Relatório Operacional"
     sub = f"Período {start:%d/%m/%Y} a {end:%d/%m/%Y} · Setor: {sector or 'Todos'} · Responsável: {who}"
     name = f"relatorio_{start}_{end}"
-    if fmt == "docx":
-        return Response(reports.docx(title, sub, reqs, insps), headers={"Content-Disposition": f"attachment; filename={name}.docx"},
-                        mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     return Response(reports.pdf(title, sub, reqs, insps), mimetype="application/pdf",
                     headers={"Content-Disposition": f"attachment; filename={name}.pdf"})

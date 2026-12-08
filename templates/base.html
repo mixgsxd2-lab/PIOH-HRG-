@@ -13,7 +13,7 @@ if(p==='system')d.dataset.theme=matchMedia('(prefers-color-scheme: light)').matc
 try{if(localStorage.pioh_nav==='min')d.classList.add('nav-min')}catch(e){}})();</script>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=21">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=22">
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
 <div class="scene" aria-hidden="true"></div>
@@ -42,11 +42,9 @@ try{if(localStorage.pioh_nav==='min')d.classList.add('nav-min')}catch(e){}})();<
     <details class="nav-grp"{{ ' open' if ep.startswith('admin.') }}><summary title="Administração"><i class="bi bi-gear"></i><span>Administração</span><i class="bi bi-chevron-down chev"></i></summary>
     <a href="{{ url_for('admin.index') }}" class="{{ 'on' if ep == 'admin.index' }}" title="Visão geral"><i class="bi bi-speedometer2"></i><span>Visão geral</span></a>
     <a href="{{ url_for('admin.users') }}" class="{{ 'on' if ep.startswith('admin.user') }}" title="Colaboradores"><i class="bi bi-people"></i><span>Colaboradores</span></a>
-    <a href="{{ url_for('admin.companies') }}" class="{{ 'on' if ep == 'admin.companies' }}" title="Empresas e cooperativas"><i class="bi bi-briefcase"></i><span>Empresas e cooperativas</span></a>
     <a href="{{ url_for('admin.environments') }}" class="{{ 'on' if ep in ('admin.environments','admin.qrcodes') }}" title="Ambientes"><i class="bi bi-door-open"></i><span>Ambientes</span></a>
     <a href="{{ url_for('admin.services') }}" class="{{ 'on' if ep == 'admin.services' }}" title="Serviços"><i class="bi bi-sliders"></i><span>Serviços</span></a>
     <a href="{{ url_for('admin.checklist') }}" class="{{ 'on' if ep == 'admin.checklist' }}" title="Checklists"><i class="bi bi-ui-checks"></i><span>Checklists</span></a>
-    <a href="{{ url_for('admin.pendencies') }}" class="{{ 'on' if ep == 'admin.pendencies' }}" title="Pendências"><i class="bi bi-exclamation-triangle"></i><span>Pendências</span></a>
     <a href="{{ url_for('admin.reports_page') }}" class="{{ 'on' if ep == 'admin.reports_page' }}" title="Relatórios"><i class="bi bi-file-earmark-arrow-down"></i><span>Relatórios</span></a>
     </details>
     {% endif %}

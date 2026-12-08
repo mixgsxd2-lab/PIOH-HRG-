@@ -59,10 +59,8 @@ def act(rid, action):
     _scoped(rid)
     d = request.get_json(silent=True) or request.form
     try:
-        if action == "confirmar":
-            ops.confirm_request(g.user["id"], rid)
-        elif action in ("cancelar", "bloquear"):
-            ops.close_request(g.user["id"], rid, "cancelada" if action == "cancelar" else "bloqueada", d.get("reason"))
+        if action == "cancelar":
+            ops.close_request(g.user["id"], rid, "cancelada", d.get("reason"))
         elif action == "atribuir":
             ops.assign_request(g.user["id"], rid, int(d["assigned_to"]) if d.get("assigned_to") else None)
         else:

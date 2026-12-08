@@ -49,26 +49,22 @@ document.addEventListener('DOMContentLoaded', () => {
       toast('Solicitação #' + r.id + ' criada.'); $('#nfd').close(); $('#notes').value = ''; $('#env_q').value = ''; envId = null; $('#env_s').textContent = ''; load();
     } catch (err) { toast(err.message, 1); } };
 
-  const COLS = [['pendente', 'Pendentes', 'bi-inbox'], ['em_atendimento', 'Em atendimento', 'bi-play-circle'], ['aguardando_confirmacao', 'Aguardando confirmação', 'bi-hourglass-split']];
+  const COLS = [['pendente', 'Pendentes', 'bi-inbox'], ['em_atendimento', 'Em atendimento', 'bi-play-circle']];
   const LBL = {{ L.priority|tojson }}, SLBL = {{ L.status|tojson }};
   const hm = t => t ? new Date(t * 1000).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) : '';
   const card = r => {
-    const open = ['pendente', 'em_atendimento', 'aguardando_confirmacao'].includes(r.status);
+    const open = ['pendente', 'em_atendimento'].includes(r.status);
     const mod = r.module_id, people = PEOPLE.filter(p => p.role === 'admin' || p.modules.includes(mod));
     let act = '';
     if (r.status === 'pendente') act += `<select class="as" data-id="${r.id}" style="width:auto;padding:4px 8px;font-size:12px"><option value="">Fila aberta</option>${people.map(p => `<option value="${p.id}" ${p.id === r.assigned_to ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
-    if (r.status === 'aguardando_confirmacao') act += r.module_slug === 'lavanderia'
-      ? `<a class="btn sm pri" href="/command/solicitacoes/${r.id}"><i class="bi bi-search"></i>Revisar e conferir</a>`
-      : `<button class="btn sm ok" data-a="confirmar" data-id="${r.id}"><i class="bi bi-check2-all"></i>Encerrar</button><a class="btn sm" href="/command/solicitacoes/${r.id}">Detalhes</a>`;
-    else if (open) act += `<a class="btn sm" href="/command/solicitacoes/${r.id}"><i class="bi bi-eye"></i></a>`;
-    if (open) act += `<button class="btn sm warn" data-a="cancelar" data-id="${r.id}" title="Cancelar"><i class="bi bi-x-circle"></i></button><button class="btn sm danger" data-a="bloquear" data-id="${r.id}" title="Bloquear"><i class="bi bi-slash-circle"></i></button>`;
+    if (open) act += `<a class="btn sm" href="/command/solicitacoes/${r.id}"><i class="bi bi-eye"></i></a>`;
+    if (open) act += `<button class="btn sm warn" data-a="cancelar" data-id="${r.id}" title="Cancelar"><i class="bi bi-x-circle"></i></button>`;
     return `<div class="req" style="--c:${esc(r.color)}"><div class="req-top"><i class="bi ${esc(r.icon)}" style="color:${esc(r.color)}"></i>
       <strong>#${r.id} · ${esc(r.service)}</strong><span class="b ${r.priority}">${LBL[r.priority]}</span></div>
       <div class="req-meta"><span><i class="bi bi-geo-alt"></i> ${esc(r.env_code)}</span>
       <span><i class="bi bi-person"></i> ${esc(r.assignee || 'fila aberta')}</span>
       ${open ? `<span class="timer" data-deadline="${r.deadline_ts}" ${r.executed_at ? `data-stop="${r.executed_at}"` : ''}></span>` : `<span class="b ${r.status}">${SLBL[r.status]}</span><span>${hm(r.created_ts)}</span>`}</div>
       ${r.notes ? `<div class="mut" style="font-size:12px;margin-bottom:6px">${esc(r.notes)}</div>` : ''}
-      ${r.accept_justification ? `<div style="font-size:12px;margin-bottom:6px"><span class="b pendente">aceite tardio</span> ${esc(r.accept_justification)}</div>` : ''}
       ${r.close_reason ? `<div style="font-size:12px">${esc(r.close_reason)}</div>` : ''}
       ${open ? `<div class="req-act">${act}</div>` : ''}</div>`;
   };
@@ -86,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
   async function load() {
     let rows; try { rows = await api('{{ url_for("command.board") }}?module=' + $('#fmod').value); } catch (e) { return toast(e.message, 1); }
     const now = Date.now() / 1000, open = rows.filter(r => COLS.some(c => c[0] === r.status));
-    const late = open.filter(r => r.status !== 'aguardando_confirmacao' && now > r.deadline_ts);
+    const late = open.filter(r => now > r.deadline_ts);
     $('#late').hidden = !late.length; $('#late span').textContent = late.length + (late.length > 1 ? ' solicitações com SLA vencido' : ' solicitação com SLA vencido');
     if (!$('#board').children.length) $('#board').innerHTML = COLS.map(([st, t, ic]) =>
       `<section class="card"><div class="col-h"><i class="bi ${ic}"></i>${t}<span class="n" data-n="${st}">0</span></div><div class="lst" data-col="${st}"></div></section>`).join('');
@@ -100,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   $('#board').addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a; let reason = null;
-    if (a !== 'confirmar') { reason = await PIOH.ask(a === 'cancelar' ? 'Cancelar solicitação #' + b.dataset.id : 'Bloquear solicitação #' + b.dataset.id, {min: 10, danger: true}); if (reason === null) return; }
+    if (a === 'cancelar') { reason = await PIOH.ask('Cancelar solicitação #' + b.dataset.id, {min: 10, danger: true}); if (reason === null) return; }
     try { await api(`/command/solicitacoes/${b.dataset.id}/${a}`, {method: 'POST', json: {reason}}); toast('Atualizado.'); load(); } catch (err) { toast(err.message, 1); } });
   $('#board').addEventListener('change', async e => { const s = e.target.closest('.as'); if (!s) return;
     try { await api(`/command/solicitacoes/${s.dataset.id}/atribuir`, {method: 'POST', json: {assigned_to: s.value || null}}); toast('Atribuição atualizada.'); load(); } catch (err) { toast(err.message, 1); load(); } });

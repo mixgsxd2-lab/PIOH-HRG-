@@ -1,5 +1,4 @@
-"""Relatórios PDF (fpdf2) e Word (python-docx) gerados em memória."""
-import io
+"""Relatórios PDF (fpdf2) gerados em memória."""
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("America/Sao_Paulo")
@@ -49,29 +48,3 @@ def pdf(title, subtitle, reqs, insps):
 
 def _latin(s):
     return str(s).encode("latin-1", "replace").decode("latin-1")
-
-
-def docx(title, subtitle, reqs, insps):
-    from docx import Document
-    from docx.shared import Pt
-    from docx.enum.section import WD_ORIENT
-    rq, ins = _tables(reqs, insps)
-    d = Document()
-    sec = d.sections[0]
-    sec.orientation, sec.page_width, sec.page_height = WD_ORIENT.LANDSCAPE, sec.page_height, sec.page_width
-    d.add_heading(title, 1)
-    d.add_paragraph(subtitle)
-    for name, rows in (("Solicitações", rq), ("Inspeções", ins)):
-        d.add_heading(f"{name} ({len(rows) - 1})", 2)
-        t = d.add_table(rows=len(rows), cols=len(rows[0]))
-        t.style = "Light Grid Accent 1"
-        for i, row in enumerate(rows):
-            for j, val in enumerate(row):
-                cell = t.cell(i, j)
-                cell.text = val
-                for p in cell.paragraphs:
-                    for run in p.runs:
-                        run.font.size = Pt(8)
-    buf = io.BytesIO()
-    d.save(buf)
-    return buf.getvalue()

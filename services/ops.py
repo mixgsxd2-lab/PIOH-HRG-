@@ -127,16 +127,6 @@ def register_login(user_id, ok):
 
 
 # ---------- Cadastros simples ----------
-def save_company(actor, data, cid=None):
-    name, kind, cnpj = _nz(data.get("name")), data.get("kind"), _nz(data.get("cnpj"))
-    if not name:
-        raise OpsError("Nome obrigatório.")
-    if cid:
-        return _run(actor, lambda cur: cur.execute("update companies set name=%s, kind=%s, cnpj=%s where id=%s",
-                                                   (name, kind, cnpj, cid)))
-    return _run(actor, lambda cur: cur.execute("insert into companies(name, kind, cnpj) values (%s,%s,%s)", (name, kind, cnpj)))
-
-
 def toggle_active(actor, table, rid):
     if table not in ("companies", "services", "checklist_items", "environments"):
         raise OpsError("Tabela inválida.")
@@ -213,17 +203,6 @@ def save_service(actor, data, required, sizes, sid=None):
         required_fields, items, sizes) values (%s,%s,%s,%s,%s,%s,%s,%s)""", vals))
 
 
-def create_pendency(actor, env_id, category, description):
-    _run(actor, lambda cur: cur.execute(
-        "insert into pendencies(environment_id, category, description, created_by) values (%s,%s,%s,%s)",
-        (env_id, category, (description or "").strip(), actor)))
-
-
-def update_pendency(actor, pid, status, resolution):
-    rpc(actor, "pendency_update", pid, status, resolution)
-
-
-# ---------- Operação ----------
 def create_request(actor, env_id, service_id, priority, assigned, notes, items):
     return rpc(actor, "create_request", env_id, service_id, priority, assigned, notes, items)
 
@@ -242,10 +221,6 @@ def add_request_photo(actor, rid, kind, path):
 
 def finish_execution(actor, rid, notes, weight, temp, items):
     rpc(actor, "finish_execution", rid, notes, weight, temp, items)
-
-
-def confirm_request(actor, rid):
-    rpc(actor, "confirm_request", rid)
 
 
 def close_request(actor, rid, status, reason):

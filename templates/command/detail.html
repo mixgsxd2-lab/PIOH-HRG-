@@ -16,13 +16,8 @@
 <div class="card"><div class="card-h"><h2><i class="bi bi-images"></i> Fotos ({{ photos|length }})</h2></div>
 <div class="photo-grid">{% for p in photos %}<a href="{{ url_for('api.media', path=p.path) }}" target="_blank"><img src="{{ url_for('api.media', path=p.path) }}" loading="lazy" alt=""><span class="b {{ 'aguardando_confirmacao' if p.kind == 'antes' else 'encerrada' }}">{{ p.kind }}</span></a>
 {% else %}<div class="empty">Sem fotos.</div>{% endfor %}</div></div>
-{% if r.status == 'aguardando_confirmacao' %}<div class="card"><div class="card-h"><h2><i class="bi bi-clipboard-check"></i> Validação da central</h2></div>
-<div class="row" style="flex-wrap:wrap">
-<form method="post" action="{{ url_for('command.act', rid=r.id, action='confirmar') }}" data-confirm="Confirmar e encerrar a solicitação #{{ r.id }}?" style="flex:0">{{ csrf() }}<button class="btn ok"><i class="bi bi-check2-all"></i>Aceitar e encerrar</button></form>
-<form method="post" action="{{ url_for('command.act', rid=r.id, action='bloquear') }}" data-reason-min="10" data-title="Bloquear (reprovar) solicitação #{{ r.id }}" style="flex:0">{{ csrf() }}<button class="btn danger"><i class="bi bi-slash-circle"></i>Bloquear</button></form>
-</div></div>{% elif r.status in ('pendente','em_atendimento') %}<div class="card"><div class="row">
-<form method="post" action="{{ url_for('command.act', rid=r.id, action='cancelar') }}" data-reason-min="10" data-title="Cancelar solicitação" style="flex:0">{{ csrf() }}<button class="btn warn"><i class="bi bi-x-circle"></i>Cancelar</button></form>
-<form method="post" action="{{ url_for('command.act', rid=r.id, action='bloquear') }}" data-reason-min="10" data-title="Bloquear solicitação" style="flex:0">{{ csrf() }}<button class="btn danger"><i class="bi bi-slash-circle"></i>Bloquear</button></form></div></div>{% endif %}
+{% if r.status in ('pendente','em_atendimento') %}<div class="card"><div class="row">
+<form method="post" action="{{ url_for('command.act', rid=r.id, action='cancelar') }}" data-reason-min="10" data-title="Cancelar solicitação" style="flex:0">{{ csrf() }}<button class="btn warn"><i class="bi bi-x-circle"></i>Cancelar</button></form></div></div>{% endif %}
 </div>
 <div class="card"><div class="card-h"><h2><i class="bi bi-clock-history"></i> Linha do tempo</h2></div>
 <ul class="timeline">

@@ -127,13 +127,6 @@ def env_history(eid):
     return dict(inspections=insps, ncs=ncs, requests=reqs, log=log, pendencies=pend, recurring=recurring)
 
 
-def pendencies(status=None, category=None):
-    return query("""select p.*, e.code env_code, e.sector from pendencies p join environments e on e.id = p.environment_id
-        where (%s::text is null or p.status = %s) and (%s::text is null or p.category = %s)
-        order by p.status = 'resolvida', p.created_at desc limit 500""", (status, status, category, category))
-
-
-# ---------- Dashboard ----------
 def dashboard(days, scope, module=None, sector=None):
     w, p = module_filter(scope)
     base = [days] + p
@@ -176,21 +169,8 @@ def dashboard(days, scope, module=None, sector=None):
         group by date_trunc('day', r.created_at) order by date_trunc('day', r.created_at)""", base + extra)
     by_module = query("""select m.name, m.color, count(r.id) n from modules m left join requests r on r.module_id = m.id
         and r.created_at >= now() - make_interval(days => %s) group by m.id order by m.id""", [days])
-    ranking = query(f"""select u.id, {NAME.format('u')} name, u.matricula,
-        count(distinct r.id) filter (where r.status in ('aguardando_confirmacao','encerrada')) execs,
-        round(avg(extract(epoch from r.executed_at - r.accepted_at)/60)::numeric, 1) t_exec,
-        round(100.0 * count(distinct r.id) filter (where r.executed_at <= r.created_at + make_interval(mins => r.sla_minutes))
-              / nullif(count(distinct r.id) filter (where r.executed_at is not null), 0), 1) sla_ok,
-        (select count(*) from inspections i where i.inspector_id = u.id and i.finished_at >= now() - make_interval(days => %(d)s)) insps,
-        (select round(avg(i.conformity_pct), 1) from inspections i where i.inspector_id = u.id and i.finished_at >= now() - make_interval(days => %(d)s)) conf,
-        (select count(*) from requests rb where rb.accepted_by = u.id and rb.status = 'bloqueada'
-           and rb.created_at >= now() - make_interval(days => %(d)s)) bloqueadas
-        from users u left join requests r on r.accepted_by = u.id and r.created_at >= now() - make_interval(days => %(d)s)
-        where u.active and u.role in ('operador','central') group by u.id
-        having count(r.id) > 0 or exists(select 1 from inspections i where i.inspector_id = u.id and i.finished_at >= now() - make_interval(days => %(d)s))
-        order by execs desc, t_exec nulls last limit 20""", {"d": days})
     return dict(kpi=kpi, insp=insp, by_sector=by_sector, nc=nc, beds=beds, release=release, per_day=per_day,
-                by_module=by_module, ranking=ranking)
+                by_module=by_module)
 
 
 def report_rows(start, end, sector=None, user_id=None):

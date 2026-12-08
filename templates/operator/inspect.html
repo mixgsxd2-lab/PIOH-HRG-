@@ -15,17 +15,13 @@
 </div>{% endfor %}</div>
 {% else %}<div class="empty">Nenhum item de checklist ativo. Cadastre em Administração › Checklists.</div>{% endfor %}
 </div>
-<div class="card"><div class="card-h"><h2><i class="bi bi-tools"></i> Pendências encontradas</h2><button class="btn sm" id="addp"><i class="bi bi-plus"></i>Pendência</button></div>
-  <div id="pends"></div>
-  <div class="f"><label>Observações gerais</label><textarea id="notes"></textarea></div>
+<div class="card"><div class="f" style="margin:0"><label>Observações gerais</label><textarea id="notes"></textarea></div>
 </div>
 <div class="sticky-foot"><div class="row" style="justify-content:flex-end;flex-wrap:wrap">
   <button class="btn ok" data-r="liberado" style="flex:0"><i class="bi bi-check2-circle"></i>Liberar</button>
   <button class="btn warn" data-r="refazer" style="flex:0"><i class="bi bi-arrow-repeat"></i>Refazer higienização</button>
   <button class="btn danger" data-r="bloqueado" style="flex:0"><i class="bi bi-slash-circle"></i>Bloquear</button>
 </div></div>
-<template id="ptpl"><div class="row pend" style="align-items:center"><select class="pc" style="flex:0 0 160px">{% for k, l in L.pend.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
-<input class="pd" placeholder="Descrição da pendência"><button type="button" class="btn sm" style="flex:0" onclick="this.parentElement.remove()"><i class="bi bi-x"></i></button></div></template>
 {% endblock %}
 {% block scripts %}<script>
 document.addEventListener('DOMContentLoaded', () => {
@@ -42,20 +38,18 @@ document.addEventListener('DOMContentLoaded', () => {
         q.querySelector('.thumbs').insertAdjacentHTML('beforeend', `<img src="${URL.createObjectURL(f)}" alt="">`); } catch (e) { PIOH.toast(e.message, 1); } }
       ev.target.value = ''; });
   });
-  PIOH.$('#addp').onclick = () => PIOH.$('#pends').appendChild(PIOH.$('#ptpl').content.cloneNode(true));
   PIOH.$$('[data-r]').forEach(b => b.onclick = async () => {
     const answers = [];
     for (const q of PIOH.$$('.qi')) { const id = +q.dataset.id, s = st[id];
       if (!s.a) { q.scrollIntoView({block: 'center'}); return PIOH.toast('Responda todos os itens do checklist.', 1); }
       if (s.a === 'NC' && !s.photos.length) { q.scrollIntoView({block: 'center'}); return PIOH.toast('Não conformidade exige foto.', 1); }
       answers.push({item_id: id, answer: s.a, note: q.querySelector('.note').value, photos: s.photos}); }
-    const pend = PIOH.$$('.pend').map(p => ({category: p.querySelector('.pc').value, description: p.querySelector('.pd').value.trim()})).filter(p => p.description);
     let reason = null;
     if (b.dataset.r === 'bloqueado') { reason = await PIOH.ask('Bloquear ambiente', {min: 10, label: 'Motivo do bloqueio', danger: true}); if (reason === null) return; }
     else if (!await PIOH.ask(b.dataset.r === 'liberado' ? 'Liberar ambiente?' : 'Solicitar nova higienização?', {label: ''})) return;
     PIOH.$$('[data-r]').forEach(x => x.disabled = true);
     try { await PIOH.api(location.pathname, {method: 'POST', json: {answers, result: b.dataset.r, block_reason: reason,
-            notes: PIOH.$('#notes').value, pendencies: pend, request_id: {{ request_id|tojson }}}});
+            notes: PIOH.$('#notes').value, pendencies: [], request_id: {{ request_id|tojson }}}});
       PIOH.toast('Inspeção registrada.'); setTimeout(() => location.href = '{{ url_for("operator.history") }}', 700);
     } catch (e) { PIOH.toast(e.message, 1); PIOH.$$('[data-r]').forEach(x => x.disabled = false); }
   });

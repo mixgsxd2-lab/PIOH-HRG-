@@ -7,9 +7,7 @@
 <div class="card"><div class="card-h"><h2><i class="bi bi-repeat"></i> Não conformidades recorrentes</h2></div>
 {% for r in h.recurring %}<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>{{ r.label }}</span><span class="b NC" style="flex:0">{{ r.n }}×</span></div>
 {% else %}<div class="empty">Nenhuma recorrência.</div>{% endfor %}</div>
-<div class="card"><div class="card-h"><h2><i class="bi bi-tools"></i> Pendências</h2></div>
-{% for p in h.pendencies %}<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="b {{ p.status }}">{{ p.status.replace('_',' ') }}</span> <strong>{{ L.pend[p.category] }}</strong> — {{ p.description }}<br><small>{{ p.created_at|dt }}{% if p.resolution %} · {{ p.resolution }}{% endif %}</small></div>
-{% else %}<div class="empty">Sem pendências.</div>{% endfor %}</div>
+
 </div>
 <div class="card" style="margin-top:16px"><div class="card-h"><h2><i class="bi bi-clipboard2-check"></i> Inspeções</h2></div>
 {% for i in h.inspections %}<div style="padding:10px 0;border-bottom:1px solid var(--line)">

@@ -2,7 +2,7 @@
 
 {% block actions %}<a class="btn" href="{{ url_for('operator.history') }}"><i class="bi bi-journal-text"></i>Meu histórico</a>{% if can_inspect %}<a class="btn ok" href="{{ url_for('operator.inspect_pick') }}"><i class="bi bi-clipboard2-check"></i>Nova inspeção</a>{% endif %}{% endblock %}
 {% block content %}
-{% set groups = [('pendente','Disponíveis / atribuídas','bi-inbox'),('em_atendimento','Em atendimento','bi-play-circle'),('aguardando_confirmacao','Aguardando confirmação da central','bi-hourglass-split')] %}
+{% set groups = [('pendente','Disponíveis / atribuídas','bi-inbox'),('em_atendimento','Em atendimento','bi-play-circle')] %}
 <div class="board">
 {% for st, title, icon in groups %}{% set lst = rows|selectattr('status','equalto',st)|list %}
 <section class="card"><div class="col-h"><i class="bi {{ icon }}"></i>{{ title }}<span class="n">{{ lst|length }}</span></div>
@@ -14,7 +14,7 @@
   {% if r.assigned_to == g.user.id and st == 'pendente' %}<span class="b em_atendimento">atribuída a você</span>{% endif %}</div>
   {% if r.notes %}<div class="mut" style="font-size:12.5px;margin-bottom:8px">{{ r.notes }}</div>{% endif %}
   <div class="req-act">
-  {% if st == 'pendente' %}<form method="post" action="{{ url_for('operator.accept', rid=r.id) }}" class="accept" data-created="{{ r.created_ts }}">{{ csrf() }}<input type="hidden" name="justification"><button class="btn sm pri"><i class="bi bi-hand-thumbs-up"></i>Aceitar</button></form>
+  {% if st == 'pendente' %}<form method="post" action="{{ url_for('operator.accept', rid=r.id) }}" class="accept" data-created="{{ r.created_ts }}">{{ csrf() }}<button class="btn sm pri"><i class="bi bi-hand-thumbs-up"></i>Aceitar</button></form>
   {% elif st == 'em_atendimento' %}<a class="btn sm ok" href="{{ url_for('operator.execute', rid=r.id) }}"><i class="bi bi-play"></i>Executar</a>
   {% else %}<small class="mut">Executada {{ r.executed_at|dt('%H:%M') }}</small>{% endif %}
   </div>
@@ -25,12 +25,6 @@
 {% endblock %}
 {% block scripts %}<script>
 document.addEventListener('DOMContentLoaded', () => {
-  PIOH.$$('form.accept').forEach(f => f.addEventListener('submit', async e => {
-    if (f._ok) return; e.preventDefault();
-    const late = Date.now() / 1000 - +f.dataset.created > 600;
-    if (late) { const v = await PIOH.ask('Aceite após 10 minutos', {min: 10, placeholder: 'Explique o motivo do atraso no aceite'}); if (v === null) return; f.justification.value = v; }
-    f._ok = true; f.submit();
-  }));
   let n = {{ rows|selectattr('status','equalto','pendente')|list|length }};
   PIOH.startLive();
   PIOH.onEvent(async () => {

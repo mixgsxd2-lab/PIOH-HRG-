@@ -17,7 +17,6 @@
   </div>
   <div class="row">
     <div class="f"><label>Vínculo</label><select name="bond">{% for k, l in L.bond.items() %}<option value="{{ k }}" {{ 'selected' if v.bond == k }}>{{ l }}</option>{% endfor %}</select></div>
-    <div class="f"><label>Empresa / cooperativa</label><select name="company_id"><option value="">—</option>{% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if (v.company_id|string) == (c.id|string) }}>{{ c.name }} ({{ c.kind }})</option>{% endfor %}</select></div>
   </div>
   <div class="row">
     <div class="f"><label>Setor</label><input name="sector" value="{{ v.sector or '' }}"></div>

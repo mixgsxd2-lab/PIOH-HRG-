@@ -7,8 +7,7 @@
 {% for b in rows %}<button type="button" class="bed bs-{{ b.bed_status }}" data-id="{{ b.id }}" data-code="{{ b.code }}" data-st="{{ b.bed_status }}" title="{{ b.code }} · {{ b.sector }}">
 <strong>{{ b.code }}</strong>
 <span class="b {{ b.bed_status }}"><i class="bi {{ L.bed_icon[b.bed_status] }}"></i><span class="stl">{{ L.bed[b.bed_status] }}</span></span>
-<small><i class="bi bi-clock"></i> <span data-since="{{ b.status_changed_at.timestamp()|int }}"></span></small>
-<small class="pend" {% if not b.pend %}hidden{% endif %}><i class="bi bi-tools"></i> <span class="pn">{{ b.pend }}</span> pendência(s)</small></button>
+<small><i class="bi bi-clock"></i> <span data-since="{{ b.status_changed_at.timestamp()|int }}"></span></small></button>
 {% else %}<div class="empty">Nenhum leito cadastrado.</div>{% endfor %}</div></div>
 <dialog id="bd"><form method="post">{{ csrf() }}<input type="hidden" name="environment_id">
 <h2 id="bdt"></h2><div class="f"><label for="bds">Novo status</label><select id="bds" name="status">{% for k, l in L.bed.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>

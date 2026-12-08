@@ -6,6 +6,5 @@
   <div class="row"><div class="f"><label>Setor</label><select name="sector"><option value="">Todos</option>{% for s in sectors %}<option>{{ s }}</option>{% endfor %}</select></div>
   <div class="f"><label>Responsável</label><select name="user"><option value="">Todos</option>{% for u in users %}<option value="{{ u.id }}">{{ u.full_name }} ({{ u.matricula }})</option>{% endfor %}</select></div></div>
   <button class="btn pri" name="fmt" value="pdf"><i class="bi bi-filetype-pdf"></i>Gerar PDF</button>
-  <button class="btn" name="fmt" value="docx"><i class="bi bi-file-earmark-word"></i>Gerar Word</button>
 </form>
 {% endblock %}
