@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% set bare_page = true %}{% block title %}Acesso{% endblock %}
 {% block bare %}
 <div class="login"><div class="login-card">
-  <div class="logo"><span class="logo-mark stack" role="img" aria-label="RG Hospital"></span>
-    <h1>PIOH-HRG</h1><small>Plataforma Integrada de Operações Hospitalares</small></div>
+  <div class="logo">
+    <h1 class="sr-only">PIOH · Plataforma Integrada de Operações Hospitalares</h1><span class="logo-mark pioh" role="img" aria-label="PIOH · Plataforma Integrada de Operações Hospitalares"></span></div>
   <div class="login-main">
   {% for c, m in get_flashed_messages(with_categories=true) %}<div class="flash {{ c }}" role="alert" style="margin-bottom:12px">{{ m }}</div>{% endfor %}
   <form method="post" autocomplete="off">

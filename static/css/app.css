@@ -344,3 +344,15 @@ details.card.more>summary{margin:0;color:var(--text)}
   .login .logo{margin:0;padding-right:32px;border-right:1px solid var(--border);align-self:stretch;display:flex;flex-direction:column;justify-content:center}
   .logo-mark.stack{width:170px}
 }
+.logo-mark.pioh{--m:url("../img/pioh.png");width:min(260px,80%);aspect-ratio:760/304;margin:0 auto}
+@media(min-width:860px){.login-card{grid-template-columns:290px minmax(0,1fr)}.logo-mark.pioh{width:100%}}
+
+/* ===== Tema escuro nas cores da marca HRG (azul #93BFE9 sobre grafite azulado) ===== */
+html[data-theme=dark]{
+  --scene:#0E141B;--surface:#111922;--surface-solid:#111922;--panel:#17212C;--panel-hi:#141D27;--raised:#1E2A37;
+  --field:#0F1720;--field-b:#2A3846;--border:#243140;--border-hi:#2F3F50;
+  --text:#E8EEF5;--text-2:#A9B7C6;--text-3:#7D8C9C;
+  --accent:#3A7BC0;--accent-hi:#5B97D3;--sel:#2C6AAE;--link:#93BFE9;--logo:#93BFE9;
+  --focus:0 0 0 3px rgba(147,191,233,.35)}
+html[data-theme=dark] .sidebar nav a.on,html[data-theme=dark] .tabs a.on{box-shadow:none}
+html[data-theme=dark] .theme-tg{color:#93BFE9}
