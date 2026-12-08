@@ -102,7 +102,7 @@ def checklist(active_only=True):
 def beds(sector=None):
     return query("""select e.*, (select count(*) from pendencies p where p.environment_id = e.id and p.status <> 'resolvida') pend
         from environments e where e.active and e.is_bed and (%s::text is null or e.sector = %s)
-        order by e.floor, e.sector, e.room, e.bed""", (sector, sector))
+        order by e.floor, e.id""", (sector, sector))
 
 
 def sectors():

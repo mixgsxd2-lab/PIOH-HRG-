@@ -1,13 +1,13 @@
-{% extends "base.html" %}{% block heading %}Painel administrativo{% endblock %}
+{% extends "base.html" %}{% block heading %}Administração{% endblock %}
 {% block content %}
 <div class="grid g4">
-  <a class="card kpi blue" href="{{ url_for('admin.users') }}"><i class="bi bi-people bg"></i><div class="l">Colaboradores ativos</div><div class="v">{{ c.users_on }}</div><small>{{ c.users_off }} desligados · {{ c.sem_cred }} sem credencial</small></a>
-  <a class="card kpi green" href="{{ url_for('admin.environments') }}"><i class="bi bi-door-open bg"></i><div class="l">Ambientes</div><div class="v">{{ c.envs }}</div><small>andares, setores, quartos e leitos</small></a>
-  <a class="card kpi" href="{{ url_for('admin.services') }}"><i class="bi bi-sliders bg"></i><div class="l">Serviços ativos</div><div class="v">{{ c.services }}</div><small>{{ c.n_items }} itens de checklist</small></a>
-  <a class="card kpi amber" href="{{ url_for('admin.pendencies') }}"><i class="bi bi-exclamation-triangle bg"></i><div class="l">Pendências abertas</div><div class="v">{{ c.pend }}</div><small>{{ c.companies }} empresas/cooperativas</small></a>
+  <a class="card kpi blue" href="{{ url_for('admin.users') }}"><div class="l">Colaboradores ativos</div><div class="v">{{ c.users_on }}</div></a>
+  <a class="card kpi green" href="{{ url_for('admin.environments') }}"><div class="l">Ambientes</div><div class="v">{{ c.envs }}</div></a>
+  <a class="card kpi" href="{{ url_for('admin.services') }}"><div class="l">Serviços ativos</div><div class="v">{{ c.services }}</div></a>
+  <a class="card kpi amber" href="{{ url_for('admin.pendencies') }}"><div class="l">Pendências abertas</div><div class="v">{{ c.pend }}</div></a>
 </div>
-<div class="card" style="margin-top:16px"><div class="card-h"><h2><i class="bi bi-shield-check"></i> Auditoria recente</h2></div>
-<div class="tbl-wrap"><table><thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Entidade</th><th>ID</th></tr></thead><tbody>
-{% for a in audit %}<tr><td>{{ a.at|dt }}</td><td>{{ a.who or 'sistema' }}</td><td>{{ a.action }}</td><td>{{ a.entity }}</td><td>{{ a.entity_id or '' }}</td></tr>
-{% else %}<tr><td colspan="5" class="empty">Sem registros.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card" style="margin-top:16px"><div class="card-h"><h2>Últimas alterações</h2></div>
+<div class="tbl-wrap"><table><thead><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Registro</th></tr></thead><tbody>
+{% for a in audit[:10] %}<tr><td>{{ a.at|dt }}</td><td>{{ a.who or 'sistema' }}</td><td>{{ {'insert':'criou','update':'alterou','delete':'removeu'}.get(a.action, a.action) }}</td><td>{{ a.entity }}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Sem registros.</td></tr>{% endfor %}</tbody></table></div></div>
 {% endblock %}

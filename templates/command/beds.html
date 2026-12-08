@@ -1,18 +1,18 @@
-{% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}Leitos{% endblock %}{% block sub %}<span id="total">{{ rows|length }}</span> leito(s){% if sector %} · {{ sector }}{% endif %}{% endblock %}
+{% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}Leitos{% endblock %}{% block sub %}<span id="total">{{ rows|length }}</span> leitos{% endblock %}
 {% block actions %}<form method="get"><label for="fsec" class="sr-only">Setor</label><select id="fsec" name="sector" onchange="this.form.submit()" style="width:auto;min-width:200px"><option value="">Todos os setores</option>{% for s in sectors %}<option {{ 'selected' if s == sector }}>{{ s }}</option>{% endfor %}</select></form>{% endblock %}
 {% block content %}
 <div class="st-strip">
 {% for k, l in L.bed.items() %}<div class="card st-kpi bs-{{ k }}"><span class="l"><i class="bi {{ L.bed_icon[k] }}"></i>{{ l }}</span><span class="v" data-count="{{ k }}">{{ counts.get(k, 0) }}</span></div>{% endfor %}</div>
 <div class="card"><div class="beds" id="beds">
 {% for b in rows %}<button type="button" class="bed bs-{{ b.bed_status }}" data-id="{{ b.id }}" data-code="{{ b.code }}" data-st="{{ b.bed_status }}" title="{{ b.code }} · {{ b.sector }}">
-<strong>{{ b.code }}</strong><small>{{ b.sector }}</small>
+<strong>{{ b.code }}</strong>
 <span class="b {{ b.bed_status }}"><i class="bi {{ L.bed_icon[b.bed_status] }}"></i><span class="stl">{{ L.bed[b.bed_status] }}</span></span>
-<small><i class="bi bi-clock"></i> <span data-since="{{ b.status_changed_at.timestamp()|int }}"></span> neste status</small>
+<small><i class="bi bi-clock"></i> <span data-since="{{ b.status_changed_at.timestamp()|int }}"></span></small>
 <small class="pend" {% if not b.pend %}hidden{% endif %}><i class="bi bi-tools"></i> <span class="pn">{{ b.pend }}</span> pendência(s)</small></button>
 {% else %}<div class="empty">Nenhum leito cadastrado.</div>{% endfor %}</div></div>
 <dialog id="bd"><form method="post">{{ csrf() }}<input type="hidden" name="environment_id">
 <h2 id="bdt"></h2><div class="f"><label for="bds">Novo status</label><select id="bds" name="status">{% for k, l in L.bed.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
-<div class="f"><label for="bdr">Justificativa <small>(obrigatória para bloquear/desbloquear, mín. 10)</small></label><textarea id="bdr" name="reason"></textarea></div>
+<div class="f"><label for="bdr">Motivo <small>(obrigatório ao bloquear ou desbloquear)</small></label><textarea id="bdr" name="reason"></textarea></div>
 <div class="dlg-actions" style="justify-content:space-between"><div class="row" style="flex:0 1 auto;gap:8px"><a class="btn sm" id="bdh"><i class="bi bi-clock-history"></i>Histórico</a><a class="btn sm" id="bdi"><i class="bi bi-clipboard2-check"></i>Inspecionar</a></div>
 <div class="row" style="flex:0 1 auto;gap:8px"><button type="button" class="btn" onclick="this.closest('dialog').close()">Fechar</button><button class="btn pri">Salvar</button></div></div></form></dialog>
 {% endblock %}

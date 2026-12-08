@@ -1,30 +1,36 @@
-{% extends "base.html" %}{% block heading %}Dashboard executivo{% endblock %}{% block sub %}Últimos {{ days }} dias{% if sector %} · {{ sector }}{% endif %}{% endblock %}
+{% extends "base.html" %}{% block heading %}Dashboard{% endblock %}
 {% block actions %}<form method="get" class="row" style="gap:6px;flex-wrap:nowrap">
-<select name="days" style="width:auto">{% for n in (1,7,30,90,180,365) %}<option value="{{ n }}" {{ 'selected' if n == days }}>{{ n }} dia{{ 's' if n > 1 }}</option>{% endfor %}</select>
-<select name="module" style="width:auto"><option value="">Módulos</option>{% for m in modules %}<option value="{{ m.id }}" {{ 'selected' if m.id == module }}>{{ m.name }}</option>{% endfor %}</select>
-<select name="sector" style="width:auto"><option value="">Setores</option>{% for s in sectors %}<option {{ 'selected' if s == sector }}>{{ s }}</option>{% endfor %}</select>
-<button class="btn" style="flex:0"><i class="bi bi-funnel"></i></button></form>{% endblock %}
+<select name="days" style="width:auto" onchange="this.form.submit()">{% for n in (1,7,30,90,180,365) %}<option value="{{ n }}" {{ 'selected' if n == days }}>{{ n }} dia{{ 's' if n > 1 }}</option>{% endfor %}</select>
+<select name="sector" style="width:auto" onchange="this.form.submit()"><option value="">Todos os setores</option>{% for s in sectors %}<option {{ 'selected' if s == sector }}>{{ s }}</option>{% endfor %}</select>
+</form>{% endblock %}
 {% block content %}
 {% set k = d.kpi %}{% set beds = d.beds %}
-<div class="grid g6">
-  <div class="card kpi green"><i class="bi bi-patch-check bg"></i><div class="l">Conformidade global</div><div class="v">{{ d.insp.conf if d.insp.conf is not none else '—' }}{{ '%' if d.insp.conf is not none }}</div><small>{{ d.insp.n }} inspeções</small></div>
-  <div class="card kpi blue"><i class="bi bi-hospital bg"></i><div class="l">Leitos liberados</div><div class="v">{{ beds.get('liberado', 0) }}</div><small>{{ beds.get('ocupado', 0) }} ocupados · {{ beds.get('higienizacao', 0) }} em higienização</small></div>
-  <div class="card kpi red"><i class="bi bi-slash-circle bg"></i><div class="l">Leitos bloqueados</div><div class="v">{{ beds.get('bloqueado', 0) }}</div><small>{{ beds.get('aguardando_checagem', 0) }} aguardando checagem</small></div>
-  <div class="card kpi amber"><i class="bi bi-inbox bg"></i><div class="l">Pendentes</div><div class="v">{{ k.pendentes }}</div><small>{{ k.abertas }} abertas · {{ k.total }} no período</small></div>
-  <div class="card kpi red"><i class="bi bi-alarm bg"></i><div class="l">SLAs vencidos</div><div class="v">{{ k.sla_vencidos }}</div><small>{{ ((100 * k.sla_vencidos / k.total)|round(1)) if k.total else 0 }}% do período</small></div>
-  <div class="card kpi"><i class="bi bi-stopwatch bg"></i><div class="l">Tempos médios (min)</div><div class="v" style="font-size:18px">{{ k.t_resp or '—' }} / {{ k.t_exec or '—' }} / {{ d.release.t_lib or '—' }}</div><small>resposta / execução / liberação de leito</small></div>
+<div class="grid g4">
+  <div class="card kpi blue"><div class="l">Leitos liberados</div><div class="v">{{ beds.get('liberado', 0) }}</div></div>
+  <div class="card kpi amber"><div class="l">Solicitações pendentes</div><div class="v">{{ k.pendentes }}</div></div>
+  <div class="card kpi red"><div class="l">SLAs vencidos</div><div class="v">{{ k.sla_vencidos }}</div></div>
+  <div class="card kpi"><div class="l">Tempo médio de execução</div><div class="v">{{ (k.t_exec ~ ' min') if k.t_exec else '—' }}</div></div>
 </div>
 <div class="bento" style="margin-top:16px">
-  <div class="card span-7"><div class="card-h"><h2><i class="bi bi-bar-chart"></i> Solicitações por dia</h2></div><div class="chart-box"><canvas id="c1" aria-label="Solicitações por dia"></canvas></div></div>
-  <div class="card span-5"><div class="card-h"><h2><i class="bi bi-patch-check"></i> Conformidade por setor</h2></div><div class="chart-box"><canvas id="c2" aria-label="Conformidade por setor"></canvas></div></div>
-  <div class="card span-7"><div class="card-h"><h2><i class="bi bi-exclamation-diamond"></i> Principais não conformidades</h2></div><div class="chart-box"><canvas id="c3" aria-label="Principais não conformidades"></canvas></div></div>
-  <div class="card span-5"><div class="card-h"><h2><i class="bi bi-pie-chart"></i> Volume por módulo</h2></div><div class="chart-box"><canvas id="c4" aria-label="Volume por módulo"></canvas></div></div>
+  <div class="card span-7"><div class="card-h"><h2>Solicitações por dia</h2></div><div class="chart-box"><canvas id="c1" aria-label="Solicitações por dia"></canvas></div></div>
+  <div class="card span-5"><div class="card-h"><h2>Volume por módulo</h2></div><div class="chart-box"><canvas id="c4" aria-label="Volume por módulo"></canvas></div></div>
+</div>
+<details class="more" style="margin-top:16px"><summary>Mais indicadores (conformidade, não conformidades, tempos e ranking)</summary>
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="card kpi"><div class="l">Conformidade global</div><div class="v">{{ d.insp.conf if d.insp.conf is not none else '—' }}{{ '%' if d.insp.conf is not none }}</div><small>{{ d.insp.n }} inspeções</small></div>
+  <div class="card kpi"><div class="l">Leitos bloqueados</div><div class="v">{{ beds.get('bloqueado', 0) }}</div></div>
+  <div class="card kpi"><div class="l">Tempo médio de resposta</div><div class="v">{{ (k.t_resp ~ ' min') if k.t_resp else '—' }}</div></div>
+  <div class="card kpi"><div class="l">Tempo médio p/ liberar leito</div><div class="v">{{ (d.release.t_lib ~ ' min') if d.release.t_lib else '—' }}</div></div>
+</div>
+<div class="bento">
+  <div class="card span-5"><div class="card-h"><h2>Conformidade por setor</h2></div><div class="chart-box"><canvas id="c2" aria-label="Conformidade por setor"></canvas></div></div>
+  <div class="card span-7"><div class="card-h"><h2>Principais não conformidades</h2></div><div class="chart-box"><canvas id="c3" aria-label="Principais não conformidades"></canvas></div></div>
 <div class="card span-12"><div class="card-h"><h2><i class="bi bi-trophy"></i> Ranking de colaboradores</h2><small class="mut">produtividade · velocidade · qualidade</small></div>
 <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Colaborador</th><th>Execuções</th><th>Inspeções</th><th>Tempo médio exec.</th><th>Dentro do SLA</th><th>Conformidade média</th><th>Bloqueadas</th></tr></thead><tbody>
 {% for r in d.ranking %}<tr><td>{{ loop.index }}</td><td><strong>{{ r.name }}</strong><br><small>{{ r.matricula }}</small></td><td>{{ r.execs }}</td><td>{{ r.insps }}</td>
 <td>{{ r.t_exec ~ ' min' if r.t_exec is not none else '—' }}</td><td>{{ r.sla_ok ~ '%' if r.sla_ok is not none else '—' }}</td><td>{{ r.conf ~ '%' if r.conf is not none else '—' }}</td><td>{{ r.bloqueadas }}</td></tr>
 {% else %}<tr><td colspan="8" class="empty">Sem atividade no período.</td></tr>{% endfor %}</tbody></table></div></div>
-</div>
+</div></details>
 {% endblock %}
 {% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script><script>
 document.addEventListener('DOMContentLoaded', () => {

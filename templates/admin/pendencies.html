@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}Pendências{% endblock %}
-{% block sub %}Manutenção, Pintura, Hidráulica, TI e Elétrica{% endblock %}
+
 {% block content %}
 <div class="grid split" style="grid-template-columns:minmax(280px,1fr) minmax(0,2.4fr)">
 <form method="post" class="card" id="pf">{{ csrf() }}<input type="hidden" name="environment_id" id="env_id">

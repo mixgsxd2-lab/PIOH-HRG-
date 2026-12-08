@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}Minhas solicitações{% endblock %}
-{% block sub %}Fila aberta dos seus módulos e atendimentos atribuídos a você{% endblock %}
-{% block actions %}{% if can_inspect %}<a class="btn ok" href="{{ url_for('operator.inspect_pick') }}"><i class="bi bi-clipboard2-check"></i>Nova inspeção</a>{% endif %}{% endblock %}
+
+{% block actions %}<a class="btn" href="{{ url_for('operator.history') }}"><i class="bi bi-journal-text"></i>Meu histórico</a>{% if can_inspect %}<a class="btn ok" href="{{ url_for('operator.inspect_pick') }}"><i class="bi bi-clipboard2-check"></i>Nova inspeção</a>{% endif %}{% endblock %}
 {% block content %}
 {% set groups = [('pendente','Disponíveis / atribuídas','bi-inbox'),('em_atendimento','Em atendimento','bi-play-circle'),('aguardando_confirmacao','Aguardando confirmação da central','bi-hourglass-split')] %}
 <div class="board">

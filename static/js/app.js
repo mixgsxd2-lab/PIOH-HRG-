@@ -180,6 +180,12 @@ document.addEventListener('click', e => {
   document.cookie = 'pioh_theme=' + b.dataset.themeSet + ';path=/;max-age=31536000;samesite=lax';
   applyTheme(b.dataset.themeSet);
 });
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-theme-toggle]')) return;
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.cookie = 'pioh_theme=' + next + ';path=/;max-age=31536000;samesite=lax';
+  applyTheme(next);
+});
 document.addEventListener('DOMContentLoaded', () => {
   P.$$('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === root.dataset.themePref)));
   const nm = $('#navmin');
