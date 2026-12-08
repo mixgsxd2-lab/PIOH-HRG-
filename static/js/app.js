@@ -20,6 +20,9 @@ P.api = async (url, {method = 'GET', json, form} = {}) => {
 
 P.toast = (msg, err) => {
   const t = $('#toast'); if (!t) return;
+  /* com uma janela modal aberta o aviso precisa estar dentro dela para não ficar escondido atrás */
+  const dlg = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+  if (t.parentElement !== dlg) dlg.appendChild(t);
   t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
   clearTimeout(t._h); t._h = setTimeout(() => t.className = 'toast', 4200);
 };
@@ -119,6 +122,14 @@ P.envPicker = (input, onPick, {beds = false} = {}) => {
   });
   list.addEventListener('mousedown', e => { const d = e.target.closest('[data-i]'); if (d) pick(+d.dataset.i); });
   input.addEventListener('blur', () => setTimeout(() => list.classList.remove('show'), 150));
+  /* aceita o texto digitado sem clicar na sugestão: código exato ou sugestão única */
+  input.resolveEnv = async () => {
+    const q = input.value.trim(); if (!q) return null;
+    const norm = v => v.toLowerCase().replace(/\s+/g, ' ').trim();
+    try { items = await P.api('/api/ambientes?q=' + encodeURIComponent(q) + (beds ? '&beds=1' : '')); } catch (e) { return null; }
+    const i = items.length === 1 ? 0 : items.findIndex(e => norm(e.code) === norm(q));
+    if (i < 0) return null; pick(i); return items[i];
+  };
 };
 
 /* Compressão de imagem no cliente (reduz upload e memória do servidor) */

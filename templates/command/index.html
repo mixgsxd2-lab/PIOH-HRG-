@@ -42,7 +42,8 @@ document.addEventListener('DOMContentLoaded', () => {
       PEOPLE.filter(p => p.role === 'admin' || p.modules.includes(mod)).map(p => `<option value="${p.id}">${esc(p.name)} (${esc(p.matricula)})</option>`).join('');
     fillItems(); };
   $('#nf').onsubmit = async e => { e.preventDefault();
-    if (!envId) return toast('Selecione o ambiente na lista.', 1); if (!svc.value) return toast('Selecione o serviço.', 1);
+    if (!envId) await $('#env_q').resolveEnv();
+    if (!envId) return toast('Ambiente não encontrado. Digite o código e escolha na lista (ex.: ONC 101 A).', 1); if (!svc.value) return toast('Selecione o serviço.', 1);
     const items = $$('#irows tr').map(tr => ({item: tr.querySelector('.ii').value, size: tr.querySelector('.is')?.value || '', qty_requested: tr.querySelector('.iq').value})).filter(i => i.qty_requested !== '');
     try { const r = await api('{{ url_for("command.create") }}', {method: 'POST', json: {environment_id: envId, service_id: +svc.value, priority: $('#prio').value,
             assigned_to: $('#assg').value ? +$('#assg').value : null, notes: $('#notes').value, items}});

@@ -77,7 +77,7 @@ try{if(localStorage.pioh_nav==='min')d.classList.add('nav-min')}catch(e){}})();<
 {% endif %}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>window.PIOH = {sbUrl: {{ SUPABASE_URL|tojson }}, sbKey: {{ SUPABASE_ANON_KEY|tojson }}};</script>
-<script src="{{ url_for('static', filename='js/app.js') }}?v=12" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}?v=13" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
