@@ -84,6 +84,13 @@ def detail(rid):
     return render_template("command/detail.html", r=r, items=queries.request_items(rid), photos=queries.request_photos(rid))
 
 
+@bp.route("/leitos.json")
+def beds_json():
+    rows = queries.beds(request.args.get("sector") or None)
+    return jsonify([{"id": b["id"], "st": b["bed_status"], "since": int(b["status_changed_at"].timestamp()), "pend": b["pend"]}
+                    for b in rows])
+
+
 @bp.route("/leitos", methods=["GET", "POST"])
 def beds():
     if request.method == "POST":

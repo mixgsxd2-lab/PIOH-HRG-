@@ -4,7 +4,7 @@
 {% block sub %}{% if u %}Matrícula {{ u.matricula }} · {{ 'Ativo' if u.active else 'Desligado' }}{% else %}Cadastro de colaborador{% endif %}{% endblock %}
 {% block actions %}<a class="btn" href="{{ url_for('admin.users') }}"><i class="bi bi-arrow-left"></i>Voltar</a>{% endblock %}
 {% block content %}
-<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+<div class="grid split" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
 <form method="post" class="card">{{ csrf() }}
   <div class="card-h"><h2>Dados cadastrais</h2></div>
   <div class="row">

@@ -21,6 +21,8 @@ LABELS = {
     "priority": {"normal": "Normal", "urgente": "Urgente", "imediato": "Imediato", "critico": "Crítico"},
     "bed": {"liberado": "Liberado", "ocupado": "Ocupado", "higienizacao": "Higienização", "bloqueado": "Bloqueado",
             "aguardando_checagem": "Aguardando Checagem"},
+    "bed_icon": {"liberado": "bi-check-circle", "ocupado": "bi-person-fill", "higienizacao": "bi-droplet-half",
+                 "bloqueado": "bi-slash-circle", "aguardando_checagem": "bi-hourglass-split"},
     "bond": {"clt": "CLT", "cooperado": "Cooperado", "terceirizado": "Terceirizado", "pj": "PJ", "estagiario": "Estagiário"},
     "role": {"admin": "Administrador", "central": "Central", "gestor": "Gestor", "operador": "Operador"},
     "category": {"mobiliario": "Mobiliário", "banheiro": "Banheiro", "piso_paredes": "Piso/Paredes",
@@ -42,6 +44,8 @@ def create_app():
         PERMANENT_SESSION_LIFETIME=datetime.timedelta(hours=12),
         MAX_CONTENT_LENGTH=9 * 1024 * 1024, WTF_CSRF_TIME_LIMIT=None,
         SEND_FILE_MAX_AGE_DEFAULT=86400 * 7, TEMPLATES_AUTO_RELOAD=not prod,
+        # Acesso rápido de teste: só fora de produção e com DEV_QUICK_LOGIN=1
+        DEV_QUICK_LOGIN=not prod and os.getenv("DEV_QUICK_LOGIN") == "1",
     )
     csrf.init_app(app)
 

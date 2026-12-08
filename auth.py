@@ -1,8 +1,8 @@
 """Autenticação por matrícula + credencial e controle de acesso por perfil/módulo."""
 from functools import wraps
-from flask import Blueprint, render_template, request, redirect, url_for, session, flash, g, abort
+from flask import Blueprint, render_template, request, redirect, url_for, session, flash, g, abort, current_app
 from werkzeug.security import check_password_hash
-from db import one
+from db import one, query
 from services import ops
 
 bp = Blueprint("auth", __name__)
@@ -74,7 +74,31 @@ def login():
             return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for(HOME[u["role"]]))
         flash("Acesso bloqueado temporariamente por tentativas inválidas." if u and u["locked"]
               else "Matrícula ou credencial inválida.", "error")
-    return render_template("login.html")
+    return render_template("login.html", quick=_quick_users())
+
+
+def _quick_enabled():
+    return current_app.config.get("DEV_QUICK_LOGIN") and request.remote_addr in ("127.0.0.1", "::1")
+
+
+def _quick_users():
+    if not _quick_enabled():
+        return []
+    return query("""select matricula, coalesce(nullif(social_name,''), full_name) name, role from users
+        where active order by array_position(array['admin','central','gestor','operador'], role), matricula""")
+
+
+@bp.post("/login/teste/<mat>")
+def quick_login(mat):
+    if not _quick_enabled():
+        abort(404)
+    u = one("select id, role, password_hash from users where matricula = %s and active", (mat,))
+    if not u:
+        abort(404)
+    session.clear()
+    session["uid"] = u["id"]
+    session["pv"] = (u["password_hash"] or "")[:40][-12:]
+    return redirect(url_for(HOME[u["role"]]))
 
 
 @bp.route("/logout", methods=["POST"])

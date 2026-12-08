@@ -14,29 +14,36 @@
   <div class="card kpi red"><i class="bi bi-alarm bg"></i><div class="l">SLAs vencidos</div><div class="v">{{ k.sla_vencidos }}</div><small>{{ ((100 * k.sla_vencidos / k.total)|round(1)) if k.total else 0 }}% do período</small></div>
   <div class="card kpi"><i class="bi bi-stopwatch bg"></i><div class="l">Tempos médios (min)</div><div class="v" style="font-size:18px">{{ k.t_resp or '—' }} / {{ k.t_exec or '—' }} / {{ d.release.t_lib or '—' }}</div><small>resposta / execução / liberação de leito</small></div>
 </div>
-<div class="grid g2" style="margin-top:16px">
-  <div class="card"><div class="card-h"><h2>Solicitações por dia</h2></div><div class="chart-box"><canvas id="c1"></canvas></div></div>
-  <div class="card"><div class="card-h"><h2>Conformidade por setor</h2></div><div class="chart-box"><canvas id="c2"></canvas></div></div>
-  <div class="card"><div class="card-h"><h2>Principais não conformidades</h2></div><div class="chart-box"><canvas id="c3"></canvas></div></div>
-  <div class="card"><div class="card-h"><h2>Volume por módulo</h2></div><div class="chart-box"><canvas id="c4"></canvas></div></div>
-</div>
-<div class="card" style="margin-top:16px"><div class="card-h"><h2><i class="bi bi-trophy"></i> Ranking de colaboradores</h2><small class="mut">produtividade · velocidade · qualidade</small></div>
+<div class="bento" style="margin-top:16px">
+  <div class="card span-7"><div class="card-h"><h2><i class="bi bi-bar-chart"></i> Solicitações por dia</h2></div><div class="chart-box"><canvas id="c1" aria-label="Solicitações por dia"></canvas></div></div>
+  <div class="card span-5"><div class="card-h"><h2><i class="bi bi-patch-check"></i> Conformidade por setor</h2></div><div class="chart-box"><canvas id="c2" aria-label="Conformidade por setor"></canvas></div></div>
+  <div class="card span-7"><div class="card-h"><h2><i class="bi bi-exclamation-diamond"></i> Principais não conformidades</h2></div><div class="chart-box"><canvas id="c3" aria-label="Principais não conformidades"></canvas></div></div>
+  <div class="card span-5"><div class="card-h"><h2><i class="bi bi-pie-chart"></i> Volume por módulo</h2></div><div class="chart-box"><canvas id="c4" aria-label="Volume por módulo"></canvas></div></div>
+<div class="card span-12"><div class="card-h"><h2><i class="bi bi-trophy"></i> Ranking de colaboradores</h2><small class="mut">produtividade · velocidade · qualidade</small></div>
 <div class="tbl-wrap"><table><thead><tr><th>#</th><th>Colaborador</th><th>Execuções</th><th>Inspeções</th><th>Tempo médio exec.</th><th>Dentro do SLA</th><th>Conformidade média</th><th>Bloqueadas</th></tr></thead><tbody>
 {% for r in d.ranking %}<tr><td>{{ loop.index }}</td><td><strong>{{ r.name }}</strong><br><small>{{ r.matricula }}</small></td><td>{{ r.execs }}</td><td>{{ r.insps }}</td>
 <td>{{ r.t_exec ~ ' min' if r.t_exec is not none else '—' }}</td><td>{{ r.sla_ok ~ '%' if r.sla_ok is not none else '—' }}</td><td>{{ r.conf ~ '%' if r.conf is not none else '—' }}</td><td>{{ r.bloqueadas }}</td></tr>
 {% else %}<tr><td colspan="8" class="empty">Sem atividade no período.</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
 {% endblock %}
 {% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script><script>
 document.addEventListener('DOMContentLoaded', () => {
-  Chart.defaults.color = '#98A2B8'; Chart.defaults.borderColor = 'rgba(255,255,255,.06)'; Chart.defaults.font.family = 'Inter, Segoe UI, sans-serif';
-  const o = () => ({responsive: true, maintainAspectRatio: false, plugins: {legend: {labels: {boxWidth: 10}}}});
   const pd = {{ d.per_day|tojson }}, bs = {{ d.by_sector|tojson }}, nc = {{ d.nc|tojson }}, bm = {{ d.by_module|tojson }}, cat = {{ L.category|tojson }};
-  new Chart(c1, {type: 'bar', data: {labels: pd.map(x => x.d), datasets: [{label: 'Solicitações', data: pd.map(x => x.n), backgroundColor: '#1565C0', borderRadius: 4},
-    {label: 'SLA vencido', data: pd.map(x => x.late), backgroundColor: '#E5484D', borderRadius: 4}]}, options: o()});
-  new Chart(c2, {type: 'bar', data: {labels: bs.map(x => x.sector), datasets: [{label: '% conformidade', data: bs.map(x => x.conf),
-    backgroundColor: bs.map(x => x.conf >= 90 ? '#009245' : x.conf >= 75 ? '#F5A524' : '#E5484D'), borderRadius: 4}]}, options: {...o(), indexAxis: 'y', scales: {x: {min: 0, max: 100}}}});
-  new Chart(c3, {type: 'bar', data: {labels: nc.map(x => x.label.length > 34 ? x.label.slice(0, 33) + '…' : x.label), datasets: [{label: 'Ocorrências', data: nc.map(x => x.n), backgroundColor: '#E5484D', borderRadius: 4}]},
-    options: {...o(), indexAxis: 'y', plugins: {legend: {display: false}, tooltip: {callbacks: {title: i => cat[nc[i[0].dataIndex].category] + ' · ' + nc[i[0].dataIndex].label}}}}});
-  new Chart(c4, {type: 'doughnut', data: {labels: bm.map(x => x.name), datasets: [{data: bm.map(x => x.n), backgroundColor: bm.map(x => x.color), borderColor: '#2A2D3E'}]}, options: {...o(), cutout: '62%', plugins: {legend: {position: 'right'}}}});
+  const C = () => ({txt: PIOH.css('--text-2'), grid: PIOH.css('--border'), surf: PIOH.css('--surface-solid'),
+    blue: '#2F80ED', red: PIOH.css('--st-bloqueado'), green: PIOH.css('--st-liberado'), amber: PIOH.css('--st-aguardando')});
+  const o = () => ({responsive: true, maintainAspectRatio: false, animation: false, plugins: {legend: {labels: {boxWidth: 10, boxHeight: 10}}}});
+  const charts = [];
+  const build = () => { charts.splice(0).forEach(c => c.destroy()); const k = C();
+    Chart.defaults.color = k.txt; Chart.defaults.borderColor = k.grid; Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.font.size = 13;
+    charts.push(new Chart(c1, {type: 'bar', data: {labels: pd.map(x => x.d), datasets: [{label: 'Solicitações', data: pd.map(x => x.n), backgroundColor: k.blue, borderRadius: 8},
+      {label: 'SLA vencido', data: pd.map(x => x.late), backgroundColor: k.red, borderRadius: 8}]}, options: o()}));
+    charts.push(new Chart(c2, {type: 'bar', data: {labels: bs.map(x => x.sector), datasets: [{label: '% conformidade', data: bs.map(x => x.conf),
+      backgroundColor: bs.map(x => x.conf >= 90 ? k.green : x.conf >= 75 ? k.amber : k.red), borderRadius: 8}]}, options: {...o(), indexAxis: 'y', scales: {x: {min: 0, max: 100}}}}));
+    charts.push(new Chart(c3, {type: 'bar', data: {labels: nc.map(x => x.label.length > 34 ? x.label.slice(0, 33) + '…' : x.label), datasets: [{label: 'Ocorrências', data: nc.map(x => x.n), backgroundColor: k.red, borderRadius: 8}]},
+      options: {...o(), indexAxis: 'y', plugins: {legend: {display: false}, tooltip: {callbacks: {title: i => cat[nc[i[0].dataIndex].category] + ' · ' + nc[i[0].dataIndex].label}}}}}));
+    charts.push(new Chart(c4, {type: 'doughnut', data: {labels: bm.map(x => x.name), datasets: [{data: bm.map(x => x.n), backgroundColor: bm.map(x => x.color), borderColor: k.surf, borderWidth: 2}]},
+      options: {...o(), cutout: '64%', plugins: {legend: {position: 'right'}}}}));
+  };
+  build(); window.addEventListener('pioh:theme', build);
 });
 </script>{% endblock %}

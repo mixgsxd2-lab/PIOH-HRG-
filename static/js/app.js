@@ -165,6 +165,27 @@ P.scanQR = async (video, onText) => {
   return stopAll;
 };
 
+/* Tema claro/escuro/sistema (cookie, sem flash: aplicado no <head>) */
+const root = document.documentElement, mq = matchMedia('(prefers-color-scheme: light)');
+P.css = n => getComputedStyle(root).getPropertyValue(n).trim();
+const applyTheme = pref => {
+  root.dataset.themePref = pref;
+  root.dataset.theme = pref === 'system' ? (mq.matches ? 'light' : 'dark') : pref;
+  P.$$('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === pref)));
+  window.dispatchEvent(new CustomEvent('pioh:theme', {detail: root.dataset.theme}));
+};
+mq.addEventListener && mq.addEventListener('change', () => root.dataset.themePref === 'system' && applyTheme('system'));
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-theme-set]'); if (!b) return;
+  document.cookie = 'pioh_theme=' + b.dataset.themeSet + ';path=/;max-age=31536000;samesite=lax';
+  applyTheme(b.dataset.themeSet);
+});
+document.addEventListener('DOMContentLoaded', () => {
+  P.$$('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === root.dataset.themePref)));
+  const nm = $('#navmin');
+  if (nm) nm.onclick = () => { const m = root.classList.toggle('nav-min'); try { localStorage.pioh_nav = m ? 'min' : ''; } catch {} };
+});
+
 /* Confirmação para formulários com data-confirm / justificativa data-reason-min */
 document.addEventListener('submit', async e => {
   const f = e.target;

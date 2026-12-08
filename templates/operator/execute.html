@@ -5,7 +5,7 @@
 {% block content %}
 {% set req = r.required_fields %}{% set laundry = r.module_slug == 'lavanderia' or 'items' in req %}
 {% set editable = r.status == 'em_atendimento' and r.assigned_to == g.user.id %}
-<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+<div class="grid split" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
 <form method="post" class="card" id="ef">{{ csrf() }}
   {% if r.notes %}<div class="flash" style="border-color:var(--line);margin-bottom:14px"><strong>Observações da central:</strong> {{ r.notes }}</div>{% endif %}
   {% if laundry %}

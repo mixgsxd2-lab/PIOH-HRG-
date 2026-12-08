@@ -213,3 +213,21 @@ def test_security_baseline(ctx):
 def test_cpf_validation(ctx):
     from services.ops import valid_cpf
     assert valid_cpf("52998224725") and not valid_cpf("12345678900") and not valid_cpf("11111111111")
+
+
+def test_quick_login_only_when_enabled(ctx):
+    a = ctx["app"]
+    c = a.test_client()
+    old = a.config.get("DEV_QUICK_LOGIN")
+    try:
+        a.config["DEV_QUICK_LOGIN"] = False
+        assert c.post("/login/teste/7311").status_code == 404
+        assert b"Acesso r\xc3\xa1pido" not in c.get("/login").data
+        a.config["DEV_QUICK_LOGIN"] = True
+        assert c.post("/login/teste/7311", environ_base={"REMOTE_ADDR": "10.0.0.5"}).status_code == 404
+        assert b"Acesso r\xc3\xa1pido" in c.get("/login").data
+        r = c.post("/login/teste/7364")
+        assert r.status_code == 302 and r.headers["Location"].endswith("/command/")
+        assert c.get("/command/").status_code == 200
+    finally:
+        a.config["DEV_QUICK_LOGIN"] = old

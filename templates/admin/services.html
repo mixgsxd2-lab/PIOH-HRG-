@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "_m.html" import csrf, toggle %}{% block heading %}Serviços{% endblock %}
 {% block sub %}Configuração dinâmica por módulo: prioridade, cor, ícone, campos obrigatórios, itens e tamanhos{% endblock %}
 {% block content %}
-<div class="grid" style="grid-template-columns:minmax(300px,1fr) minmax(0,2fr)">
+<div class="grid split" style="grid-template-columns:minmax(300px,1fr) minmax(0,2fr)">
 <form method="post" class="card">{{ csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
   <div class="card-h"><h2>{{ 'Editar serviço' if edit else 'Novo serviço' }}</h2></div>
   <div class="f"><label>Módulo</label><select name="module_id">{% for m in modules %}<option value="{{ m.id }}" {{ 'selected' if edit and edit.module_id == m.id }}>{{ m.name }}</option>{% endfor %}</select></div>

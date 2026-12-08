@@ -3,7 +3,7 @@
 {% block actions %}<span class="b {{ r.priority }}">{{ L.priority[r.priority] }}</span><span class="b {{ r.status }}">{{ L.status[r.status] }}</span>
 {% if r.sla_late %}<span class="b late">SLA vencido</span>{% endif %}<a class="btn" href="{{ url_for('command.index') }}"><i class="bi bi-arrow-left"></i>Central</a>{% endblock %}
 {% block content %}
-<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+<div class="grid split" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
 <div>
 {% if items %}<div class="card"><div class="card-h"><h2><i class="bi bi-basket"></i> Conferência de itens</h2></div>
 <div class="tbl-wrap"><table><thead><tr><th>Item</th><th>Tamanho</th><th>Solicitado</th><th>Entregue</th><th>Diferença</th><th>Justificativa</th></tr></thead><tbody>

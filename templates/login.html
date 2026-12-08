@@ -1,15 +1,18 @@
-{% extends "base.html" %}{% block title %}Acesso{% endblock %}
-{% block content %}
-<div class="login"><div class="card">
-  <div class="logo"><img src="{{ url_for('static', filename='img/logo.svg') }}" width="48" height="48" alt="">
-    <div><h1>PIOH-HRG</h1><small>HRG · Plataforma Integrada de Operações Hospitalares</small></div></div>
-  {% with msgs = get_flashed_messages(with_categories=true) %}{% for c, m in msgs %}<div class="flash {{ c }}" style="margin-bottom:12px">{{ m }}</div>{% endfor %}{% endwith %}
+{% extends "base.html" %}{% set bare_page = true %}{% block title %}Acesso{% endblock %}
+{% block bare %}
+<div class="login"><div class="login-card">
+  <div class="logo"><span class="logo-mark stack" role="img" aria-label="RG Hospital"></span>
+    <h1>PIOH-HRG</h1><small>Plataforma Integrada de Operações Hospitalares</small></div>
+  <div>{% for c, m in get_flashed_messages(with_categories=true) %}<div class="flash {{ c }}" role="alert" style="margin-bottom:14px">{{ m }}</div>{% endfor %}</div>
   <form method="post" autocomplete="off">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="f"><label>Matrícula</label><input name="matricula" inputmode="numeric" required autofocus value="{{ request.form.matricula }}"></div>
-    <div class="f"><label>Credencial</label><input name="password" type="password" required autocomplete="current-password"></div>
-    <button class="btn pri block"><i class="bi bi-shield-lock"></i>Entrar</button>
+    <div class="f"><label for="matricula">Matrícula</label><input id="matricula" name="matricula" inputmode="numeric" required autofocus value="{{ request.form.matricula }}"></div>
+    <div class="f"><label for="password">Credencial</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+    <button class="btn pri block" style="margin-top:6px"><i class="bi bi-shield-lock"></i>Entrar</button>
   </form>
-  <p class="mut" style="font-size:11.5px;margin:16px 0 0">Acesso restrito a colaboradores do Hospital Rio Grande. Ações são registradas para auditoria (LGPD).</p>
+  {% if quick %}<div class="quick"><div class="quick-h"><i class="bi bi-lightning-charge"></i>Acesso rápido de teste <small>(só no ambiente local)</small></div>
+    {% for u in quick %}<form method="post" action="{{ url_for('auth.quick_login', mat=u.matricula) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn"><strong>{{ u.name.split()[0] }}</strong><small>{{ u.matricula }} · {{ L.role[u.role] }}</small></button></form>{% endfor %}</div>{% endif %}
+  <p class="mut" style="font-size:13px;margin:18px 0 0">Acesso restrito a colaboradores do Hospital Rio Grande. As ações são registradas para auditoria (LGPD).</p>
 </div></div>
 {% endblock %}

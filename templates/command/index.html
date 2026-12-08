@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% block heading %}Command Center{% endblock %}{% block sub %}Central operacional em tempo real · criar, distribuir, acompanhar e validar{% endblock %}
 {% block actions %}<select id="fmod" style="width:auto"><option value="">Todos os módulos</option>{% for m in modules %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select>
-<button class="btn" id="snd" title="Alertas sonoros"><i class="bi bi-volume-up"></i></button>{% endblock %}
+<button class="icon-btn" id="snd" title="Alertas sonoros" aria-label="Alertas sonoros"><i class="bi bi-volume-up"></i></button>{% endblock %}
 {% block content %}
 <div class="grid g6" id="kpis" style="margin-bottom:16px"></div>
-<div class="grid" style="grid-template-columns:minmax(300px,360px) minmax(0,1fr);align-items:start">
+<div class="grid split" style="grid-template-columns:minmax(300px,360px) minmax(0,1fr);align-items:start">
 <form class="card" id="nf">
   <div class="card-h"><h2><i class="bi bi-plus-circle"></i> Nova solicitação</h2></div>
   <div class="f"><label>Ambiente *</label><input id="env_q" placeholder="Código, setor, quarto…" autocomplete="off"><small id="env_s" class="mut"></small></div>
@@ -72,18 +72,33 @@ document.addEventListener('DOMContentLoaded', () => {
       ${r.close_reason ? `<div style="font-size:12px">${esc(r.close_reason)}</div>` : ''}
       ${open ? `<div class="req-act">${act}</div>` : ''}</div>`;
   };
+  const KPIS = [['Pendentes', 'amber', 'bi-inbox'], ['Em atendimento', 'blue', 'bi-play-circle'], ['Aguard. confirmação', '', 'bi-hourglass-split'],
+    ['SLA vencido', 'red', 'bi-alarm'], ['Críticas abertas', 'red', 'bi-exclamation-octagon'], ['Encerradas (8h)', 'green', 'bi-check2-all']];
+  /* atualização por chave: só recria cards cujo conteúdo mudou */
+  const patch = (box, list, emptyTxt) => {
+    const old = new Map([...box.children].filter(c => c.dataset.id).map(c => [c.dataset.id, c])); let prev = null;
+    list.forEach(r => { const id = String(r.id), h = card(r); let el = old.get(id);
+      if (!el || el.dataset.h !== h) { const t = document.createElement('template'); t.innerHTML = h.trim(); const n = t.content.firstElementChild;
+        n.dataset.id = id; n.dataset.h = h; if (el) el.replaceWith(n); else if (box.dataset.ready) n.classList.add('fresh'); el = n; }
+      old.delete(id); const ref = prev ? prev.nextElementSibling : box.firstElementChild; if (el !== ref) box.insertBefore(el, ref); prev = el; });
+    old.forEach(el => el.remove());
+    let em = box.querySelector(':scope > .empty'); if (!list.length && !em) box.insertAdjacentHTML('beforeend', `<div class="empty">${emptyTxt}</div>`); else if (list.length && em) em.remove();
+    box.dataset.ready = '1';
+  };
   const kpi = (l, v, cls, ic) => `<div class="card kpi ${cls}"><i class="bi ${ic} bg"></i><div class="l">${l}</div><div class="v">${v}</div></div>`;
   async function load() {
     let rows; try { rows = await api('{{ url_for("command.board") }}?module=' + $('#fmod').value); } catch (e) { return toast(e.message, 1); }
     const now = Date.now() / 1000, open = rows.filter(r => COLS.some(c => c[0] === r.status));
     const late = open.filter(r => r.status !== 'aguardando_confirmacao' && now > r.deadline_ts);
-    $('#kpis').innerHTML = kpi('Pendentes', rows.filter(r => r.status === 'pendente').length, 'amber', 'bi-inbox') + kpi('Em atendimento', rows.filter(r => r.status === 'em_atendimento').length, 'blue', 'bi-play-circle')
-      + kpi('Aguard. confirmação', rows.filter(r => r.status === 'aguardando_confirmacao').length, '', 'bi-hourglass-split') + kpi('SLA vencido', late.length, 'red', 'bi-alarm')
-      + kpi('Críticas abertas', open.filter(r => r.priority === 'critico').length, 'red', 'bi-exclamation-octagon') + kpi('Encerradas (8h)', rows.filter(r => r.status === 'encerrada').length, 'green', 'bi-check2-all');
-    $('#board').innerHTML = COLS.map(([st, t, ic]) => { const l = rows.filter(r => r.status === st);
-      return `<section class="card"><div class="col-h"><i class="bi ${ic}"></i>${t}<span class="n">${l.length}</span></div>${l.map(card).join('') || '<div class="empty">Vazio</div>'}</section>`; }).join('');
+    const vals = [rows.filter(r => r.status === 'pendente').length, rows.filter(r => r.status === 'em_atendimento').length,
+      rows.filter(r => r.status === 'aguardando_confirmacao').length, late.length, open.filter(r => r.priority === 'critico').length, rows.filter(r => r.status === 'encerrada').length];
+    if (!$('#kpis').children.length) $('#kpis').innerHTML = KPIS.map(([l, cls, ic], i) => kpi(l, vals[i], cls, ic)).join('');
+    else $$('#kpis .v').forEach((el, i) => { if (el.textContent !== String(vals[i])) el.textContent = vals[i]; });
+    if (!$('#board').children.length) $('#board').innerHTML = COLS.map(([st, t, ic]) =>
+      `<section class="card"><div class="col-h"><i class="bi ${ic}"></i>${t}<span class="n" data-n="${st}">0</span></div><div class="lst" data-col="${st}"></div></section>`).join('');
+    COLS.forEach(([st]) => { const l = rows.filter(r => r.status === st); $(`[data-n="${st}"]`).textContent = l.length; patch($(`[data-col="${st}"]`), l, 'Vazio'); });
     const closed = rows.filter(r => !COLS.some(c => c[0] === r.status)); $('#nclosed').textContent = closed.length;
-    $('#closed').innerHTML = closed.map(card).join('') || '<div class="empty">Nenhuma</div>';
+    patch($('#closed'), closed, 'Nenhuma');
     const ids = new Set(rows.filter(r => r.status === 'pendente').map(r => r.id));
     if (known && [...ids].some(i => !known.has(i)) && sound) PIOH.beep(2);
     if (late.some(r => !lateSeen.has(r.id)) && sound) PIOH.beep(4, 520); late.forEach(r => lateSeen.add(r.id));

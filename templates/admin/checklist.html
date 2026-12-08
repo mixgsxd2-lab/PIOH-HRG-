@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% from "_m.html" import csrf, toggle %}{% block heading %}Checklists de inspeção{% endblock %}
 {% block content %}
-<div class="grid" style="grid-template-columns:minmax(260px,1fr) minmax(0,2fr)">
+<div class="grid split" style="grid-template-columns:minmax(260px,1fr) minmax(0,2fr)">
 <form method="post" class="card">{{ csrf() }}{% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
   <div class="card-h"><h2>{{ 'Editar item' if edit else 'Novo item' }}</h2></div>
   <div class="f"><label>Categoria</label><select name="category">{% for k, l in L.category.items() %}<option value="{{ k }}" {{ 'selected' if edit and edit.category == k }}>{{ l }}</option>{% endfor %}</select></div>

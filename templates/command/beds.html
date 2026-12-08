@@ -1,22 +1,39 @@
-{% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}Leitos{% endblock %}{% block sub %}{{ rows|length }} leito(s){% if sector %} · {{ sector }}{% endif %}{% endblock %}
-{% block actions %}<form method="get"><select name="sector" onchange="this.form.submit()" style="width:auto"><option value="">Todos os setores</option>{% for s in sectors %}<option {{ 'selected' if s == sector }}>{{ s }}</option>{% endfor %}</select></form>{% endblock %}
+{% extends "base.html" %}{% from "_m.html" import csrf %}{% block heading %}Leitos{% endblock %}{% block sub %}<span id="total">{{ rows|length }}</span> leito(s){% if sector %} · {{ sector }}{% endif %}{% endblock %}
+{% block actions %}<form method="get"><label for="fsec" class="sr-only">Setor</label><select id="fsec" name="sector" onchange="this.form.submit()" style="width:auto;min-width:200px"><option value="">Todos os setores</option>{% for s in sectors %}<option {{ 'selected' if s == sector }}>{{ s }}</option>{% endfor %}</select></form>{% endblock %}
 {% block content %}
-<div class="grid g6" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px">
-{% for k, l in L.bed.items() %}<div class="card kpi"><div class="l"><span class="b {{ k }}">{{ l }}</span></div><div class="v">{{ counts.get(k, 0) }}</div></div>{% endfor %}</div>
-<div class="card"><div class="beds">
-{% for b in rows %}<div class="bed bs-{{ b.bed_status }}" data-id="{{ b.id }}" data-code="{{ b.code }}" data-st="{{ b.bed_status }}">
-<strong>{{ b.code }}</strong><small>{{ b.sector }}</small><span class="b {{ b.bed_status }}">{{ L.bed[b.bed_status] }}</span>
-<small class="mut" data-since="{{ b.status_changed_at.timestamp()|int }}"></small>{% if b.pend %}<small style="color:var(--amber)"><i class="bi bi-tools"></i> {{ b.pend }} pendência(s)</small>{% endif %}</div>
+<div class="st-strip">
+{% for k, l in L.bed.items() %}<div class="card st-kpi bs-{{ k }}"><span class="l"><i class="bi {{ L.bed_icon[k] }}"></i>{{ l }}</span><span class="v" data-count="{{ k }}">{{ counts.get(k, 0) }}</span></div>{% endfor %}</div>
+<div class="card"><div class="beds" id="beds">
+{% for b in rows %}<button type="button" class="bed bs-{{ b.bed_status }}" data-id="{{ b.id }}" data-code="{{ b.code }}" data-st="{{ b.bed_status }}" title="{{ b.code }} · {{ b.sector }}">
+<strong>{{ b.code }}</strong><small>{{ b.sector }}</small>
+<span class="b {{ b.bed_status }}"><i class="bi {{ L.bed_icon[b.bed_status] }}"></i><span class="stl">{{ L.bed[b.bed_status] }}</span></span>
+<small><i class="bi bi-clock"></i> <span data-since="{{ b.status_changed_at.timestamp()|int }}"></span> neste status</small>
+<small class="pend" {% if not b.pend %}hidden{% endif %}><i class="bi bi-tools"></i> <span class="pn">{{ b.pend }}</span> pendência(s)</small></button>
 {% else %}<div class="empty">Nenhum leito cadastrado.</div>{% endfor %}</div></div>
 <dialog id="bd"><form method="post">{{ csrf() }}<input type="hidden" name="environment_id">
-<h2 id="bdt"></h2><div class="f"><label>Novo status</label><select name="status">{% for k, l in L.bed.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
-<div class="f"><label>Justificativa <small>(obrigatória para bloquear/desbloquear, mín. 10)</small></label><textarea name="reason"></textarea></div>
-<div class="row" style="justify-content:space-between"><a class="btn" id="bdh" style="flex:0"><i class="bi bi-clock-history"></i>Histórico</a><a class="btn" id="bdi" style="flex:0"><i class="bi bi-clipboard2-check"></i>Inspecionar</a>
-<button type="button" class="btn" onclick="this.closest('dialog').close()" style="flex:0">Fechar</button><button class="btn pri" style="flex:0">Salvar</button></div></form></dialog>
+<h2 id="bdt"></h2><div class="f"><label for="bds">Novo status</label><select id="bds" name="status">{% for k, l in L.bed.items() %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+<div class="f"><label for="bdr">Justificativa <small>(obrigatória para bloquear/desbloquear, mín. 10)</small></label><textarea id="bdr" name="reason"></textarea></div>
+<div class="dlg-actions" style="justify-content:space-between"><div class="row" style="flex:0 1 auto;gap:8px"><a class="btn sm" id="bdh"><i class="bi bi-clock-history"></i>Histórico</a><a class="btn sm" id="bdi"><i class="bi bi-clipboard2-check"></i>Inspecionar</a></div>
+<div class="row" style="flex:0 1 auto;gap:8px"><button type="button" class="btn" onclick="this.closest('dialog').close()">Fechar</button><button class="btn pri">Salvar</button></div></div></form></dialog>
 {% endblock %}
 {% block scripts %}<script>
-document.addEventListener('DOMContentLoaded', () => { const d = PIOH.$('#bd');
-  PIOH.$$('.bed').forEach(b => b.onclick = () => { d.querySelector('[name=environment_id]').value = b.dataset.id; d.querySelector('[name=status]').value = b.dataset.st;
+document.addEventListener('DOMContentLoaded', () => { const d = PIOH.$('#bd'), LBL = {{ L.bed|tojson }}, ICO = {{ L.bed_icon|tojson }};
+  PIOH.$('#beds').addEventListener('click', e => { const b = e.target.closest('.bed'); if (!b) return;
+    d.querySelector('[name=environment_id]').value = b.dataset.id; d.querySelector('[name=status]').value = b.dataset.st;
     PIOH.$('#bdt').textContent = 'Leito ' + b.dataset.code; PIOH.$('#bdh').href = '/dashboard/ambiente/' + b.dataset.id; PIOH.$('#bdi').href = '/operator/inspecao/' + b.dataset.id; d.showModal(); });
-  PIOH.startLive(); PIOH.onEvent(() => { if (!d.open) location.reload(); }); });
+  /* atualização incremental: só os cards alterados mudam */
+  const refresh = async () => {
+    let rows; try { rows = await PIOH.api('{{ url_for("command.beds_json") }}?sector=' + encodeURIComponent({{ (sector or '')|tojson }})); } catch { return; }
+    const cards = new Map(PIOH.$$('.bed').map(c => [+c.dataset.id, c]));
+    if (rows.length !== cards.size || rows.some(r => !cards.has(r.id))) { if (!d.open) location.reload(); return; }
+    const counts = {};
+    rows.forEach(r => { counts[r.st] = (counts[r.st] || 0) + 1; const c = cards.get(r.id);
+      if (c.dataset.st !== r.st) { c.className = 'bed bs-' + r.st + ' changed'; c.dataset.st = r.st;
+        const bd = c.querySelector('.b'); bd.className = 'b ' + r.st; bd.querySelector('i').className = 'bi ' + ICO[r.st]; bd.querySelector('.stl').textContent = LBL[r.st]; }
+      c.querySelector('[data-since]').dataset.since = r.since;
+      const p = c.querySelector('.pend'); p.hidden = !r.pend; p.querySelector('.pn').textContent = r.pend; });
+    PIOH.$$('[data-count]').forEach(el => el.textContent = counts[el.dataset.count] || 0);
+    PIOH.tick();
+  };
+  PIOH.startLive(); PIOH.onEvent(refresh); setInterval(refresh, 60000); });
 </script>{% endblock %}
