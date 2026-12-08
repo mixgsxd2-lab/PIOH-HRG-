@@ -28,3 +28,6 @@ services:
         value: pioh
       - key: ADMIN_INITIAL_PASSWORD
         sync: false
+      # TEMPORÁRIO: botões de acesso sem senha no login. Trocar para "0" ao terminar os testes.
+      - key: QUICK_LOGIN_PUBLIC
+        value: "1"

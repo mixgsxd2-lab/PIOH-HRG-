@@ -78,7 +78,8 @@ def login():
 
 
 def _quick_enabled():
-    return current_app.config.get("DEV_QUICK_LOGIN") and request.remote_addr in ("127.0.0.1", "::1")
+    cfg = current_app.config
+    return cfg.get("QUICK_LOGIN_PUBLIC") or (cfg.get("DEV_QUICK_LOGIN") and request.remote_addr in ("127.0.0.1", "::1"))
 
 
 def _quick_users():

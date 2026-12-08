@@ -44,8 +44,10 @@ def create_app():
         PERMANENT_SESSION_LIFETIME=datetime.timedelta(hours=12),
         MAX_CONTENT_LENGTH=9 * 1024 * 1024, WTF_CSRF_TIME_LIMIT=None,
         SEND_FILE_MAX_AGE_DEFAULT=86400 * 7, TEMPLATES_AUTO_RELOAD=not prod,
-        # Acesso rápido de teste: só fora de produção e com DEV_QUICK_LOGIN=1
+        # Acesso rápido de teste: local (DEV_QUICK_LOGIN=1 fora de produção, só localhost)
+        # ou público temporário (QUICK_LOGIN_PUBLIC=1, qualquer endereço — desligar após os testes)
         DEV_QUICK_LOGIN=not prod and os.getenv("DEV_QUICK_LOGIN") == "1",
+        QUICK_LOGIN_PUBLIC=os.getenv("QUICK_LOGIN_PUBLIC") == "1",
     )
     csrf.init_app(app)
 
@@ -82,7 +84,7 @@ def create_app():
 
     @app.context_processor
     def ctx():
-        return dict(L=LABELS, SIZES=SIZES, now=datetime.datetime.now(datetime.timezone.utc),
+        return dict(L=LABELS, SIZES=SIZES, now=datetime.datetime.now(datetime.timezone.utc), TEST_MODE=app.config["QUICK_LOGIN_PUBLIC"],
                     SUPABASE_URL=os.getenv("SUPABASE_URL", ""), SUPABASE_ANON_KEY=os.getenv("SUPABASE_ANON_KEY", ""))
 
     def err_page(code, msg):

@@ -356,3 +356,6 @@ html[data-theme=dark]{
   --focus:0 0 0 3px rgba(147,191,233,.35)}
 html[data-theme=dark] .sidebar nav a.on,html[data-theme=dark] .tabs a.on{box-shadow:none}
 html[data-theme=dark] .theme-tg{color:#93BFE9}
+
+/* Faixa de modo de teste (QUICK_LOGIN_PUBLIC=1) */
+.test-bar{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:200;padding:6px 14px;border-radius:999px;background:#B45309;color:#fff;font-size:12.5px;font-weight:600;pointer-events:none;white-space:nowrap}

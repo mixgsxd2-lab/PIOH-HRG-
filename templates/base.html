@@ -13,10 +13,11 @@ if(p==='system')d.dataset.theme=matchMedia('(prefers-color-scheme: light)').matc
 try{if(localStorage.pioh_nav==='min')d.classList.add('nav-min')}catch(e){}})();</script>
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=25">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v=26">
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
 <div class="scene" aria-hidden="true"></div>
+{% if TEST_MODE %}<div class="test-bar" role="status"><i class="bi bi-exclamation-triangle"></i> Modo de teste: acesso sem senha ligado</div>{% endif %}
 {% macro theme_switch() %}<button type="button" class="icon-btn theme-tg" data-theme-toggle title="Alternar tema claro/escuro" aria-label="Alternar tema claro/escuro"><i class="bi bi-sun"></i><i class="bi bi-moon-stars"></i></button>{% endmacro %}
 {% set msgs = get_flashed_messages(with_categories=true) %}
 {% if g.user and not bare_page %}

@@ -225,5 +225,9 @@ def test_quick_login_only_when_enabled(ctx):
         r = c.post("/login/teste/7364")
         assert r.status_code == 302 and r.headers["Location"].endswith("/command/")
         assert c.get("/command/").status_code == 200
+        a.config["DEV_QUICK_LOGIN"] = False
+        a.config["QUICK_LOGIN_PUBLIC"] = True  # modo público temporário: qualquer endereço
+        assert c.post("/login/teste/7221", environ_base={"REMOTE_ADDR": "10.0.0.5"}).status_code == 302
     finally:
         a.config["DEV_QUICK_LOGIN"] = old
+        a.config["QUICK_LOGIN_PUBLIC"] = False

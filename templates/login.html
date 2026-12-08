@@ -11,7 +11,7 @@
     <div class="f"><label for="password">Credencial</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
     <button class="btn pri block"><i class="bi bi-shield-lock"></i>Entrar</button>
   </form>
-  {% if quick %}<div class="quick"><div class="quick-h"><i class="bi bi-lightning-charge"></i>Acesso rápido de teste <small>(só no ambiente local)</small></div>
+  {% if quick %}<div class="quick"><div class="quick-h"><i class="bi bi-lightning-charge"></i>Acesso rápido de teste <small>({{ 'temporário' if TEST_MODE else 'só no ambiente local' }})</small></div>
     {% for u in quick %}<form method="post" action="{{ url_for('auth.quick_login', mat=u.matricula) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="btn"><strong>{{ u.name.split()[0] }}</strong><small>{{ u.matricula }} · {{ L.role[u.role] }}</small></button></form>{% endfor %}</div>{% endif %}
   <p class="mut login-note">Acesso restrito a colaboradores do Hospital Rio Grande. Ações registradas para auditoria (LGPD).</p>
