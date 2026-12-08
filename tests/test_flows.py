@@ -37,7 +37,8 @@ def ctx():
     ops.save_user(admin, {"matricula": "7215", "full_name": "José Mário da Silva", "role": "operador"}, [mods["manutencao"]], ids["7215"])
     assert ops.bulk_environments(admin, "2º", "UTI", "201-203", "A,B") == 6
     envs = {r["code"]: r["id"] for r in query("select id, code from environments")}
-    ops.save_service(admin, {"module_id": mods["higienizacao"], "name": "Higienização terminal", "default_priority": "urgente"}, [], [])
+    # "Higienização terminal" já vem da migração 008
+    assert one("select default_priority from services where name = %s", ("Higienização terminal",))["default_priority"] == "urgente"
     svcs = {r["name"]: r["id"] for r in query("select id, name from services")}
     return dict(app=a, ids=ids, mods=mods, envs=envs, svcs=svcs, one=one, query=query, ops=ops)
 
